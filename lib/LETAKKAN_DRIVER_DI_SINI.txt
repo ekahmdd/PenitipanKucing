@@ -1,0 +1,9 @@
+Letakkan file driver JDBC PostgreSQL di folder ini:
+
+    postgresql-42.7.14.jar
+
+(unduh dari https://jdbc.postgresql.org/download/ , kartu "Java 8", tombol Download).
+Project sudah dikonfigurasi untuk membaca driver dari lib/postgresql-42.7.14.jar.
+Jika Anda memakai versi driver lain, ubah nama file di nbproject/project.properties
+(baris file.reference.postgresql-42.7.14.jar) atau tambahkan ulang lewat
+Properties > Libraries > Compile > Classpath > Add JAR/Folder.

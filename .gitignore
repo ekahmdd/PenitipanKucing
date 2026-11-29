@@ -1,0 +1,31 @@
+/build/
+/dist/
+/nbproject/private/
+/data/
+
+# Kredensial dan pengaturan lokal
+konfigurasi.properties
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.aws/
+.codex/
+.agents/
+
+# Hasil kompilasi, log, arsip, dan cadangan database
+*.class
+*.jar
+*.log
+*.zip
+*.bak
+*.backup
+*.dump
+*.sql.gz
+*.csv
+.DS_Store
+Thumbs.db
