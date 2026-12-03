@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.*;
+import penitipankucing.strukturdata.LinkedListManual;
 import java.util.logging.Logger;
 import penitipankucing.model.*;
 
@@ -54,7 +55,7 @@ public class UjiPengelola {
             throw new AssertionError("Kucing aktif dihapus");
         } catch (IllegalStateException expected) { }
         pengelola.ubahKucing("K001", kucing("K001", "Milo Baru"));
-        cek(pengelola.cariKucingById("K001").getDaftarPenitipan().size() == 1);
+        cek(pengelola.cariKucingById("K001").getDaftarPenitipan().length == 1);
         pengelola.ubahPenitipan("P001", "P001", LocalDate.of(2026, 11, 28), LocalDate.of(2026, 11, 30), "Penitipan biasa", "Makan pagi");
         pengelola.selesaikanPenitipan("P001");
         cek(pengelola.riwayat("Milo").length == 1);
@@ -75,23 +76,28 @@ public class UjiPengelola {
     }
 
     private static class PenyimpananMemori extends PenyimpananKucing {
-        ArrayList<Kucing> tersimpan = new ArrayList<>();
+        LinkedListManual<Kucing> tersimpan = new LinkedListManual<>();
         boolean gagal;
 
-        public ArrayList<Kucing> muat() { return salin(tersimpan); }
+        public LinkedListManual<Kucing> muat() { return salin(tersimpan); }
         private void periksa() throws IOException {
             if (gagal) throw new IOException("Simulasi kegagalan simpan");
         }
         private Kucing cari(String id) {
-            return tersimpan.stream().filter(k -> k.getIdKucing().equals(id)).findFirst().orElseThrow();
+            for (Kucing k : tersimpan) if (k.getIdKucing().equals(id)) return k;
+            throw new NoSuchElementException();
         }
         private Penitipan cariPenitipan(String id) {
-            return tersimpan.stream().flatMap(k -> k.getDaftarPenitipan().stream())
-                    .filter(p -> p.getIdPenitipan().equals(id)).findFirst().orElseThrow();
+            for (Kucing k : tersimpan) {
+                for (Penitipan p : k.getDaftarPenitipan()) if (p.getIdPenitipan().equals(id)) return p;
+            }
+            throw new NoSuchElementException();
         }
         public void tambahKucing(Kucing k) throws IOException {
             periksa();
-            tersimpan.addAll(salin(new ArrayList<>(List.of(k))));
+            LinkedListManual<Kucing> satu = new LinkedListManual<>();
+            satu.add(k);
+            tersimpan.add(salin(satu).get(0));
         }
         public void ubahKucing(String id, Kucing k) throws IOException {
             periksa(); cari(id).perbarui(k);
@@ -121,8 +127,8 @@ public class UjiPengelola {
             Penitipan p = cariPenitipan(id);
             cari(p.getIdKucing()).hapusPenitipan(p);
         }
-        private ArrayList<Kucing> salin(ArrayList<Kucing> sumber) {
-            ArrayList<Kucing> hasil = new ArrayList<>();
+        private LinkedListManual<Kucing> salin(LinkedListManual<Kucing> sumber) {
+            LinkedListManual<Kucing> hasil = new LinkedListManual<>();
             for (Kucing k : sumber) {
                 Kucing baru = new Kucing(k.getIdKucing(), k.getNama(), k.getJenisKelamin(), k.getRas(), k.getUmur(), k.getWarna(),
                         new Pemilik(k.getPemilik().getNama(), k.getPemilik().getNomorTelepon()));
@@ -172,7 +178,7 @@ public class UjiPengelola {
 
     // JDBC pengganti khusus tes: query akun berjalan di memori, bukan PostgreSQL pengguna.
     private static class DriverAkun implements Driver {
-        final List<String[]> akun = new ArrayList<>();
+        final LinkedListManual<String[]> akun = new LinkedListManual<>();
         public boolean acceptsURL(String url) { return url.startsWith("jdbc:uji-akun:"); }
         public Connection connect(String url, Properties info) {
             if (!acceptsURL(url)) return null;
@@ -196,7 +202,7 @@ public class UjiPengelola {
                         return 1;
                     case "executeQuery":
                         String query = sql == null ? (String) args[0] : sql;
-                        List<String[]> hasil = new ArrayList<>();
+                        LinkedListManual<String[]> hasil = new LinkedListManual<>();
                         for (String[] a : akun) {
                             boolean cocok = query.equals("SELECT 1 FROM akun LIMIT 1")
                                     || (query.contains("lower(username)") && a[0].equalsIgnoreCase(nilai[0]))

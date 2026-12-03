@@ -147,7 +147,7 @@ public class UjiPostgreSQL {
     private static void ujiKucing() throws Exception {
         PengelolaKucing.inisialisasi();
         PengelolaKucing p = PengelolaKucing.getInstance();
-        cek(p.getTotalKucing() == 0, "Pemuatan tabel kosong menjadi ArrayList berhasil");
+        cek(p.getTotalKucing() == 0, "Pemuatan tabel kosong menjadi linked list berhasil");
         p.tambahKucing(kucing("K001", "Milo ' Uji"));
         p.tambahKucing(kucing("K002", "Luna Uji"));
         String lunaSebelum = versiKucing("K002");

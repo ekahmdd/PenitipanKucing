@@ -1,10 +1,8 @@
 package penitipankucing.model;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import penitipankucing.strukturdata.LinkedListManual;
 
-// Satu kucing memiliki pemilik dan daftar penitipan berbentuk ArrayList.
+// Satu kucing memiliki pemilik dan daftar penitipan berbentuk linked list.
 public class Kucing {
 
     public static final String JANTAN = "Jantan";
@@ -19,7 +17,7 @@ public class Kucing {
     // Menyimpan objek berisi nama dan kontak pemilik kucing ini.
     private Pemilik pemilik;
     // Menyimpan seluruh penitipan milik kucing ini, baik yang aktif maupun selesai.
-    private final ArrayList<Penitipan> daftarPenitipan = new ArrayList<>();
+    private final LinkedListManual<Penitipan> daftarPenitipan = new LinkedListManual<>();
 
     // Constructor menerima data awal dan memvalidasinya sebelum objek digunakan.
     public Kucing(String idKucing, String nama, String jenisKelamin, String ras,
@@ -91,9 +89,9 @@ public class Kucing {
         return daftarPenitipan.remove(p);
     }
 
-    // Memberikan daftar yang tidak bisa ditambah atau dihapus langsung dari luar kelas.
-    public List<Penitipan> getDaftarPenitipan() {
-        return Collections.unmodifiableList(daftarPenitipan);
+    // Memberikan array salinan referensi; perubahan isi array tidak mengubah rantai node internal.
+    public Penitipan[] getDaftarPenitipan() {
+        return daftarPenitipan.toArray(Penitipan[]::new);
     }
 
     // Ubah identitas dan pemilik tanpa menghapus riwayat penitipan.

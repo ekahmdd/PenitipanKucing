@@ -1,4 +1,4 @@
-> **Arsip rancangan awal.** Keputusan terbaru pengguna mengganti Linked List dengan ArrayList dan memakai PostgreSQL dengan INSERT/UPDATE/DELETE per data. Alur, struktur folder, dan panduan implementasi terkini ada di [README](../README.md). Isi PRD awal di bawah dipertahankan untuk referensi.
+> **Arsip rancangan awal.** Keputusan terbaru pengguna mewajibkan linked list buatan sendiri tanpa koleksi list bawaan dan memakai PostgreSQL dengan INSERT/UPDATE/DELETE per data. Alur, struktur folder, dan panduan implementasi terkini ada di [README](../README.md). Isi PRD awal di bawah dipertahankan untuk referensi.
 
 # PRODUCT REQUIREMENTS DOCUMENT (PRD)
 # Sistem Informasi Penitipan dan Perawatan Kucing

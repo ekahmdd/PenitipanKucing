@@ -11,6 +11,8 @@ New-Item -ItemType Directory -Force build/verifikasi | Out-Null
 $sumberUji = @(Get-ChildItem src,test -Recurse -Filter *.java | ForEach-Object { $_.FullName })
 javac -encoding UTF-8 -d build/verifikasi $sumberUji
 if ($LASTEXITCODE -ne 0) { throw 'Kompilasi gagal' }
+java -cp build/verifikasi penitipankucing.strukturdata.UjiLinkedList
+if ($LASTEXITCODE -ne 0) { throw 'Pengujian linked list gagal' }
 java -cp build/verifikasi penitipankucing.service.UjiPengelola
 if ($LASTEXITCODE -ne 0) { throw 'Pengujian logika gagal' }
 ```
@@ -34,7 +36,7 @@ Jika proses dihentikan paksa, blok pembersihan mungkin tidak sempat berjalan. Pe
 
 ## Hasil yang sudah diverifikasi
 
-Pada perubahan ArrayList, pengujian logika lulus dan **33 pemeriksaan PostgreSQL 18 lulus**, termasuk:
+Pada pengujian linked list tanggal 3 Desember 2026, tes struktur data dan logika lulus dan **33 pemeriksaan PostgreSQL 18 lulus**, termasuk:
 
 - Register, login username/email, penolakan duplikasi dan password salah.
 - Tambah, ubah, muat ulang, pencarian, dan penghapusan.
@@ -47,3 +49,5 @@ Pada perubahan ArrayList, pengujian logika lulus dan **33 pemeriksaan PostgreSQL
 - Schema uji dibersihkan, isi tabel utama dan konfigurasi asli tetap sama.
 
 Ini adalah hasil pengujian sebelumnya, bukan jaminan hasil pada setiap lingkungan. Tes otomatis ini memanggil model/service; pemeriksaan interaksi tombol dan layout dilakukan terpisah melalui [skenario demo](PANDUAN_PENGGUNAAN.md).
+
+UjiLinkedList memeriksa list kosong, urutan penambahan, penghapusan node awal/tengah/akhir, pengisian kembali setelah kosong, batas indeks, array keluaran, dan iterator.

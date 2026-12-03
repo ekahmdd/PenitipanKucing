@@ -1,7 +1,7 @@
 # Panduan Memakai PostgreSQL untuk Aplikasi Penitipan Kucing
 
 Aplikasi memakai database **PostgreSQL** untuk semua data: kucing, penitipan, dan akun admin.
-Saat aplikasi berjalan, data bekerja di **ArrayList** (memori); database dipakai untuk menyimpan data secara permanen.
+Saat aplikasi berjalan, data bekerja di **linked list** (memori); database dipakai untuk menyimpan data secara permanen.
 
 Pengaturan koneksi ada di `konfigurasi.properties` (di folder project): `db.url`, `db.user`, dan `db.password`.
 

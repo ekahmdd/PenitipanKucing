@@ -371,7 +371,7 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
             muatTabel();
             return;
         }
-        int riwayat = kucing.getDaftarPenitipan().size();
+        int riwayat = kucing.getDaftarPenitipan().length;
         String pertanyaan = riwayat == 0
                 ? "Hapus data kucing " + kucing + "?"
                 : "Kucing " + kucing + " memiliki " + riwayat + " riwayat penitipan yang ikut terhapus.\nLanjutkan?";

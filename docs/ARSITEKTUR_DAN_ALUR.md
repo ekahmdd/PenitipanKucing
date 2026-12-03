@@ -1,13 +1,13 @@
 # Arsitektur dan alur kode
 
-Dokumen ini menjelaskan implementasi ArrayList dan PostgreSQL. PRD v1.2 adalah arsip rancangan awal.
+Dokumen ini menjelaskan implementasi linked list dan PostgreSQL. PRD v1.2 adalah arsip rancangan awal.
 
 ## Pembagian tanggung jawab
 
 ```mermaid
 flowchart TD
     V[Panel Swing] --> P[PengelolaKucing]
-    P --> M[ArrayList dan objek model]
+    P --> M[linked list dan objek model]
     P --> S[PenyimpananKucing]
     L[LoginForm / RegisterForm] --> A[PengelolaAkun]
     A --> K[KoneksiDatabase]
@@ -24,12 +24,13 @@ Semua file berikut berada di `src/penitipankucing`.
 | File | Tanggung jawab dan method penting |
 |---|---|
 | `Main.java` | `main()` memuat data melalui `inisialisasi()`, lalu membuka login pada thread Swing. |
-| `model/Kucing.java` | Identitas kucing, objek Pemilik, dan ArrayList penitipan. `getPenitipanAktif()`, `tambahPenitipan()`, `perbarui()`. |
+| `strukturdata/LinkedListManual.java` | Rantai Node generik: `add()`, `remove()`, `size()`, `get()`, `toArray()`, dan `iterator()`. |
+| `model/Kucing.java` | Identitas kucing, objek Pemilik, dan linked list penitipan. `getPenitipanAktif()`, `tambahPenitipan()`, `perbarui()`. |
 | `model/Pemilik.java` | Nama dan nomor telepon pemilik; memeriksa dan merapikan nomor telepon. |
 | `model/Penitipan.java` | Satu kejadian penitipan: tanggal, layanan, catatan, status. `isAktif()`, `setTanggal()`, `selesaikan()`. |
 | `model/Akun.java` | Profil admin aktif; tidak membawa password atau hash. |
 | `model/Periksa.java` | Pemeriksaan teks wajib melalui `wajib()`. |
-| `service/PengelolaKucing.java` | ArrayList bersama, CRUD, pencarian, ID berikutnya, riwayat, dan hitungan Beranda. |
+| `service/PengelolaKucing.java` | linked list bersama, CRUD, pencarian, ID berikutnya, riwayat, dan hitungan Beranda. |
 | `service/PenyimpananKucing.java` | `muat()` membaca database; method CRUD menjalankan SQL per data melalui `jalankan()`. |
 | `service/PengelolaAkun.java` | Validasi register, query akun, salt/hash, login, dan logout. `Kesalahan` membawa kolom/pesan; `DataLogin` menampung hasil query internal. |
 | `service/KoneksiDatabase.java` | `baca()`, `buka()`, `jelaskan()`; kelas Konfigurasi menampung pengaturan koneksi. |
@@ -51,7 +52,7 @@ Berkas `.form` mendampingi kelas tampilan untuk GUI Builder NetBeans. `initCompo
 3. `PengelolaKucing.inisialisasi()` membuat objek pengelola bersama.
 4. Constructor pengelola memanggil `PenyimpananKucing.muat()`.
 5. Penyimpanan membuka koneksi, membaca kucing, lalu membaca penitipan dan menghubungkannya ke kucing masing-masing.
-6. ArrayList hasil pemuatan disimpan pada atribut `daftar`.
+6. linked list hasil pemuatan disimpan pada atribut `daftar`.
 7. LoginForm ditampilkan. Jika pemuatan gagal, aplikasi menampilkan pesan lalu berhenti.
 
 Semua panel memperoleh pengelola yang sama melalui `getInstance()`. `muatUlang()` panel membaca data dari pengelola di memori; bukan otomatis membaca ulang PostgreSQL.
@@ -85,7 +86,7 @@ sequenceDiagram
     Panel->>Panel: resetForm(), muatTabel()
 ```
 
-Jika SQL melempar kesalahan, baris yang menambahkan objek ke ArrayList belum dijalankan. Panel menampilkan pesan gagal.
+Jika SQL melempar kesalahan, baris yang menambahkan objek ke linked list belum dijalankan. Panel menampilkan pesan gagal.
 
 ## Operasi lainnya
 
@@ -97,16 +98,16 @@ Jika SQL melempar kesalahan, baris yang menambahkan objek ke ArrayList belum dij
 | Edit penitipan | Validasi calon data → UPDATE detail dan status sekaligus → ubah objek memori. Penitipan selesai tidak boleh diaktifkan kembali. |
 | Selesaikan | Periksa aktif → UPDATE status → `selesaikan()` objek → segarkan tabel. Tanggal keluar tidak otomatis berubah. |
 | Hapus penitipan | Cari objek → DELETE berdasarkan ID → hapus dari daftar milik kucing. |
-| Cari | Telusuri ArrayList → saring kata kunci/status → kembalikan array hasil → isi tabel. |
+| Cari | Telusuri linked list → saring kata kunci/status → kembalikan array hasil → isi tabel. |
 | Riwayat | Saring penitipan dengan status Selesai. Tidak ada tabel riwayat terpisah. |
 
 `jalankan()` membuka transaksi, mengisi parameter PreparedStatement, menjalankan SQL, dan mengharapkan satu baris utama terkena operasi. Keberhasilan disahkan dengan commit; kesalahan SQL dibatalkan melalui rollback dan diteruskan sebagai IOException.
 
 ## Struktur data dan database
 
-`ArrayList<Kucing>` menyimpan seluruh kucing di memori. Setiap kucing memiliki `ArrayList<Penitipan>`. `add()`, `remove()`, dan `size()` menggantikan operasi Linked List buatan sendiri. `final` pada variabel daftar tidak melarang perubahan isinya.
+`LinkedListManual<Kucing>` menyimpan seluruh kucing di memori. Setiap kucing memiliki `LinkedListManual<Penitipan>`. `add()` menyambungkan node baru ke tail, `remove()` menyambungkan ulang node sebelum target, dan `size()` membaca penghitung jumlah node. Semua operasi ini dibuat sendiri dalam `strukturdata/LinkedListManual.java`. `final` pada variabel daftar tidak melarang perubahan isinya.
 
-`toArray(new Kucing[0])` menyediakan array untuk tampilan. Array hasil berisi referensi objek yang sama; bukan salinan mendalam. Pencarian ID menggunakan perulangan O(n). ID otomatis mengambil nomor terbesar dalam memori lalu menambah satu.
+`toArray(Kucing[]::new)` menyediakan array untuk tampilan. Array hasil berisi referensi objek yang sama; bukan salinan mendalam. Pencarian ID menggunakan perulangan O(n). ID otomatis mengambil nomor terbesar dalam memori lalu menambah satu.
 
 | Tabel | Isi dan relasi |
 |---|---|
@@ -124,4 +125,10 @@ Skema pada `database/skema.sql` menjaga ID unik, tanggal valid, umur nonnegatif,
 - Overloading: versi `ubahPenitipan()` dengan dan tanpa parameter status.
 - Overriding: `Kucing.toString()` menentukan teks objek pada ComboBox.
 
-Data dari proses/aplikasi lain tidak otomatis tersinkron ke memori; buka ulang aplikasi untuk memuatnya. Belum ada penguncian versi untuk mencegah dua admin menimpa perubahan data yang sama. Query berjalan pada alur UI sehingga database yang lambat dapat membuat tampilan menunggu. Ini adalah aplikasi desktop pembelajaran; jangan menyatakan bahwa semua operasi ArrayList O(1) atau aplikasi sudah dirancang untuk banyak pengguna bersamaan.
+Data dari proses/aplikasi lain tidak otomatis tersinkron ke memori; buka ulang aplikasi untuk memuatnya. Belum ada penguncian versi untuk mencegah dua admin menimpa perubahan data yang sama. Query berjalan pada alur UI sehingga database yang lambat dapat membuat tampilan menunggu. Ini adalah aplikasi desktop pembelajaran; jangan menyatakan bahwa semua operasi linked list O(1) atau aplikasi sudah dirancang untuk banyak pengguna bersamaan.
+
+## Membaca linked list buatan sendiri
+
+`T` adalah parameter tipe: kelas yang sama menyimpan Kucing, Penitipan, atau data uji tanpa menyalin algoritma node. Node menjadi kelas kecil di dalam LinkedListManual agar struktur data berada dalam satu file. Iterator menelusuri next dan tidak mendukung remove.
+
+`getDaftarPenitipan()` memberikan `Penitipan[]` berisi referensi objek. Mengganti elemen array tidak mengubah rantai node; mengubah objek Penitipan tetap mengubah objek yang sama. `Kucing[]::new` adalah pembuat array sepanjang jumlah node.

@@ -1,7 +1,7 @@
 # Sistem Penitipan dan Perawatan Kucing
 
 Aplikasi desktop Java (Swing, NetBeans) untuk admin tempat penitipan kucing: login, mengelola data kucing, mencatat penitipan, dan melihat riwayat.
-Struktur data utama: **ArrayList bawaan Java**. Penyimpanan permanen: **PostgreSQL**.
+Struktur data utama: **Singly Linked List buatan sendiri**. Penyimpanan permanen: **PostgreSQL**.
 
 ## Dokumentasi
 
@@ -29,6 +29,7 @@ Langkah lengkap ada di `docs/PANDUAN_POSTGRESQL.md`. Ringkasnya:
 |---|---|
 | `src/penitipankucing/Main.java` | Titik masuk: memuat data dari database, lalu membuka `LoginForm`. |
 | `model/` | Data dan aturannya: `Kucing`, `Pemilik`, `Penitipan`, `Akun` (+ `Periksa`, pemeriksaan "wajib diisi"). |
+| `strukturdata/` | `LinkedListManual<T>` dengan Node, head, tail, dan iterator buatan sendiri. |
 | `service/` | Logika aplikasi: `PengelolaKucing`, `PengelolaAkun`, dan kelas penyimpanan ke PostgreSQL. |
 | `view/` | Tampilan Swing: `LoginForm`, `RegisterForm`, `DashboardForm` (satu jendela utama) dan panel `BerandaPanel`, `KucingPanel`, `PenitipanPanel`, `RiwayatPanel`. |
 | `database/skema.sql` | Perintah SQL pembuat tabel `akun`, `kucing`, `penitipan`. |
@@ -41,7 +42,7 @@ Berkas `.form` di folder `view/` dibuat oleh GUI Builder NetBeans. Bagian kode b
 
 ```
 KucingPanel / PenitipanPanel / RiwayatPanel
-   -> PengelolaKucing (aturan aplikasi dan ArrayList)
+   -> PengelolaKucing (aturan aplikasi dan linked list)
         -> PenyimpananKucing (SQL kucing dan penitipan)
              -> KoneksiDatabase (koneksi PostgreSQL)
 
@@ -50,22 +51,22 @@ LoginForm / RegisterForm
         -> KoneksiDatabase (koneksi PostgreSQL)
 ```
 
-- Saat aplikasi dibuka, `Main` memanggil `PengelolaKucing.inisialisasi()`. Isi tabel `kucing` dan `penitipan` dibaca lalu dimasukkan ke ArrayList.
-- Setiap tambah, ubah, atau hapus: `PengelolaKucing` memvalidasi data, memanggil SQL untuk data tersebut, lalu memperbarui ArrayList setelah SQL berhasil. Jika SQL gagal, objek di memori belum diubah.
+- Saat aplikasi dibuka, `Main` memanggil `PengelolaKucing.inisialisasi()`. Isi tabel `kucing` dan `penitipan` dibaca lalu dimasukkan ke linked list.
+- Setiap tambah, ubah, atau hapus: `PengelolaKucing` memvalidasi data, memanggil SQL untuk data tersebut, lalu memperbarui linked list setelah SQL berhasil. Jika SQL gagal, objek di memori belum diubah.
 - Edit detail dan status penitipan dijalankan dalam satu UPDATE agar tersimpan bersama.
 - `DashboardForm` adalah satu jendela dengan sidebar. Isi di sebelah kanan berganti-ganti memakai `CardLayout` (Beranda, Data Kucing, Penitipan, Riwayat).
 
-## 4. ArrayList
+## 4. linked list
 
-`PengelolaKucing` menyimpan `ArrayList<Kucing> daftar`. Setiap `Kucing` juga memiliki `ArrayList<Penitipan>` untuk daftar penitipannya.
+`PengelolaKucing` menyimpan `LinkedListManual<Kucing> daftar`. Setiap `Kucing` juga memiliki `LinkedListManual<Penitipan>` untuk daftar penitipannya.
 
 - `add(kucing)` menambahkan data ke akhir daftar.
 - `remove(kucing)` menghapus objek yang dipilih.
 - `size()` menghitung jumlah data.
 - `for (Kucing k : daftar)` menelusuri data untuk pencarian dan perhitungan.
-- `toArray(new Kucing[0])` menghasilkan array untuk kebutuhan tampilan yang sudah memakai `Kucing[]`. Penyimpanan utama di memori tetap ArrayList.
+- `toArray(Kucing[]::new)` menghasilkan array untuk kebutuhan tampilan yang sudah memakai `Kucing[]`. Penyimpanan utama di memori tetap linked list.
 
-ArrayList mengatur kapasitas array internal secara otomatis. Tidak diperlukan kelas node, `head`, atau `next` buatan sendiri. Pencarian berdasarkan ID di aplikasi masih menelusuri daftar (O(n)); ArrayList dipilih untuk menyederhanakan kode, bukan membuat semua operasi menjadi O(1).
+Implementasi berada di `strukturdata/LinkedListManual.java`. Setiap `Node<T>` berisi data dan `next`. `head` menunjuk node pertama dan `tail` node terakhir. Tambah di akhir O(1); pencarian dan penghapusan berdasarkan data O(n). Array hanya digunakan sebagai keluaran untuk tampilan, bukan penyimpanan utama. Tidak menggunakan koleksi list bawaan Java.
 
 ## 5. Aturan penting aplikasi
 
@@ -85,9 +86,9 @@ ArrayList mengatur kapasitas array internal secara otomatis. Tidak diperlukan ke
 
 | Kelas | Tugas |
 |---|---|
-| `PengelolaKucing` | Mengelola ArrayList, validasi operasi kucing/penitipan, pencarian, dan ringkasan. |
+| `PengelolaKucing` | Mengelola linked list, validasi operasi kucing/penitipan, pencarian, dan ringkasan. |
 | `PengelolaAkun` | Menangani validasi register, hash password, login/logout, dan query tabel akun dalam satu file. |
-| `PenyimpananKucing` | Membaca kucing dan penitipan menjadi ArrayList; menjalankan INSERT, UPDATE, atau DELETE hanya pada data yang dipilih. |
+| `PenyimpananKucing` | Membaca kucing dan penitipan menjadi linked list; menjalankan INSERT, UPDATE, atau DELETE hanya pada data yang dipilih. |
 | `KoneksiDatabase` | Membaca konfigurasi, membuka koneksi JDBC, dan menerjemahkan error database. |
 
 Bagian service disederhanakan menjadi empat file. Interface penyimpanan terpisah tidak dipakai lagi;
@@ -96,13 +97,13 @@ Interface `Halaman` tetap digunakan untuk panel Dashboard.
 
 ## 8. Pertanyaan yang mungkin ditanyakan dosen
 
-**Di mana ArrayList dipakai?** Pada atribut `daftar` di `PengelolaKucing`, dan daftar penitipan pada setiap objek `Kucing`.
+**Di mana linked list dipakai?** Pada atribut `daftar` di `PengelolaKucing`, dan daftar penitipan pada setiap objek `Kucing`.
 
-**Kenapa masih perlu database?** ArrayList hanya berada di memori dan hilang ketika aplikasi ditutup. PostgreSQL menyimpan data permanen untuk dimuat kembali saat aplikasi dibuka.
+**Kenapa masih perlu database?** linked list hanya berada di memori dan hilang ketika aplikasi ditutup. PostgreSQL menyimpan data permanen untuk dimuat kembali saat aplikasi dibuka.
 
 **Apa alur menambah kucing?** Tombol Tambah membaca form, membuat objek Kucing (validasi model), lalu memanggil `PengelolaKucing.tambahKucing()`. Pengelola mengecek ID, memanggil `PenyimpananKucing.tambahKucing()` untuk INSERT, lalu `daftar.add(kucing)`. Panel kemudian menampilkan ulang tabel.
 
-**Apa alur mengubah dan menghapus?** Pengelola memeriksa aturan, penyimpanan menjalankan UPDATE/DELETE dengan WHERE ID, kemudian pengelola mengubah/menghapus objek di ArrayList. Data lain tidak ditulis ulang. Menghapus kucing juga menghapus riwayat miliknya melalui relasi ON DELETE CASCADE.
+**Apa alur mengubah dan menghapus?** Pengelola memeriksa aturan, penyimpanan menjalankan UPDATE/DELETE dengan WHERE ID, kemudian pengelola mengubah/menghapus objek di linked list. Data lain tidak ditulis ulang. Menghapus kucing juga menghapus riwayat miliknya melalui relasi ON DELETE CASCADE.
 
 **Kenapa password tidak bisa dilihat di database?** Yang disimpan hanya salt dan hash SHA-256. Hash tidak bisa dikembalikan ke password asli; login dilakukan dengan membandingkan hash.
 
@@ -130,7 +131,7 @@ Interface `Halaman` tetap digunakan untuk panel Dashboard.
 | 10 | Tandai penitipan selesai | Status "Selesai" dan muncul di Riwayat |
 | 11 | Tutup lalu buka lagi aplikasi | Semua data masih ada (tersimpan di PostgreSQL) |
 
-## 10. Pengujian perubahan ArrayList
+## 10. Pengujian perubahan linked list
 
 Tes logika: `test/penitipankucing/service/UjiPengelola.java`.
 Tes PostgreSQL asli: `test/penitipankucing/service/UjiPostgreSQL.java`.
@@ -140,4 +141,4 @@ Hasil verifikasi: tes logika lulus dan 33 pemeriksaan PostgreSQL 18 lulus, terma
 
 Aplikasi memuat data saat mulai berjalan. Perubahan dari aplikasi lain belum otomatis terlihat; buka ulang aplikasi untuk memuatnya. ID otomatis masih dihitung dari nomor terbesar dalam memori, dengan constraint database sebagai penjaga duplikasi.
 
-`docs/PRD_v1.2.md` dipertahankan sebagai rancangan awal. README ini menjelaskan implementasi terbaru berdasarkan keputusan menggunakan ArrayList dan PostgreSQL.
+`docs/PRD_v1.2.md` dipertahankan sebagai rancangan awal. README ini menjelaskan implementasi terbaru berdasarkan keputusan menggunakan linked list dan PostgreSQL.

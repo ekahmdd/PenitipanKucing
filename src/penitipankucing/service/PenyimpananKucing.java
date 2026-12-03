@@ -10,9 +10,9 @@ import java.time.LocalDate;
 import penitipankucing.model.Kucing;
 import penitipankucing.model.Pemilik;
 import penitipankucing.model.Penitipan;
-import java.util.ArrayList;
+import penitipankucing.strukturdata.LinkedListManual;
 
-// Menghubungkan ArrayList di memori dengan tabel kucing dan penitipan.
+// Menghubungkan linked list di memori dengan tabel kucing dan penitipan.
 public class PenyimpananKucing {
     private static final String SQL_KUCING =
             "SELECT id_kucing, nama, jenis_kelamin, ras, umur, warna, nama_pemilik, telepon_pemilik FROM kucing ORDER BY urutan";
@@ -27,9 +27,9 @@ public class PenyimpananKucing {
     public String lokasi() { return KoneksiDatabase.lokasi(); }
 
     // Muat kucing terlebih dahulu, lalu hubungkan setiap penitipan ke kucingnya.
-    public ArrayList<Kucing> muat() throws IOException {
+    public LinkedListManual<Kucing> muat() throws IOException {
         try (Connection c = KoneksiDatabase.buka()) {
-            ArrayList<Kucing> list = new ArrayList<>();
+            LinkedListManual<Kucing> list = new LinkedListManual<>();
             try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(SQL_KUCING)) {
                 while (rs.next()) {
                     Kucing k = new Kucing(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
@@ -61,7 +61,7 @@ public class PenyimpananKucing {
     }
 
     // Mencari induk kucing ketika riwayat penitipannya dibaca dari database.
-    private Kucing cariKucing(ArrayList<Kucing> daftar, String id) {
+    private Kucing cariKucing(LinkedListManual<Kucing> daftar, String id) {
         for (Kucing k : daftar) {
             if (k.getIdKucing().equalsIgnoreCase(id)) return k;
         }

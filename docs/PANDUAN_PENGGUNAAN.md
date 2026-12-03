@@ -42,17 +42,17 @@ Gunakan data contoh, bukan data pelanggan sungguhan, untuk demo penghapusan.
 
 ## Kalimat pembuka presentasi
 
-“Aplikasi ini membantu admin mengelola kucing dan penitipannya. Antarmuka menggunakan Java Swing. Data selama aplikasi berjalan dikelola dengan ArrayList, sedangkan data permanen disimpan di PostgreSQL. Setiap perubahan divalidasi oleh pengelola, disimpan melalui SQL per data, kemudian diterapkan ke memori dan ditampilkan kembali.”
+“Aplikasi ini membantu admin mengelola kucing dan penitipannya. Antarmuka menggunakan Java Swing. Data selama aplikasi berjalan dikelola dengan linked list, sedangkan data permanen disimpan di PostgreSQL. Setiap perubahan divalidasi oleh pengelola, disimpan melalui SQL per data, kemudian diterapkan ke memori dan ditampilkan kembali.”
 
 ## Jawaban singkat untuk pertanyaan umum
 
 | Pertanyaan | Jawaban |
 |---|---|
-| Mengapa ArrayList? | Jumlah data dapat berubah dan operasi daftar sudah tersedia, sehingga kode lebih mudah dipelihara. |
+| Mengapa linked list? | Memenuhi ketentuan tugas: data disimpan sebagai rantai node dengan referensi next buatan sendiri. |
 | Mengapa masih perlu database? | Data memori hilang ketika proses berhenti; database menyimpan data permanen. |
 | Apa fungsi service? | Memisahkan aturan dan penyimpanan dari event tampilan. |
 | Di mana relasi satu ke banyak? | Satu Kucing mempunyai banyak Penitipan; database menghubungkannya melalui foreign key. |
-| Apa perbedaan array dengan ArrayList? | Panjang array tetap setelah dibuat; ArrayList mengatur kapasitas internal saat data bertambah. |
+| Apa perbedaan array dengan linked list? | Panjang array tetap setelah dibuat; linked list menambah node sesuai kebutuhan dan menelusuri next untuk mencapai data. |
 | Apa isi tabel riwayat? | Tidak ada tabel khusus riwayat; tampilan menyaring penitipan berstatus Selesai. |
 | Apa fungsi PreparedStatement? | Mengirim nilai input sebagai parameter SQL. |
 

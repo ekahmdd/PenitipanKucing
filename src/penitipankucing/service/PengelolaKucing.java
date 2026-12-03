@@ -2,13 +2,13 @@ package penitipankucing.service;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.util.ArrayList;
+import penitipankucing.strukturdata.LinkedListManual;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import penitipankucing.model.Kucing;
 import penitipankucing.model.Penitipan;
 
-// Penghubung tampilan, aturan aplikasi, ArrayList, dan penyimpanan permanen.
+// Penghubung tampilan, aturan aplikasi, linked list, dan penyimpanan permanen.
 public class PengelolaKucing {
 
     public static final String SEMUA_STATUS = "Semua";
@@ -22,9 +22,9 @@ public class PengelolaKucing {
     // Menyimpan komponen yang bertugas membaca dan menulis data permanen.
     private final PenyimpananKucing penyimpanan;
     // Menyimpan semua kucing yang sedang dikelola aplikasi di memori.
-    private final ArrayList<Kucing> daftar;
+    private final LinkedListManual<Kucing> daftar;
 
-    // Constructor menerima komponen penyimpanan dan langsung memuat isi awal ArrayList.
+    // Constructor menerima komponen penyimpanan dan langsung memuat isi awal linked list.
     public PengelolaKucing(PenyimpananKucing penyimpanan) throws IOException {
         this.penyimpanan = penyimpanan;
         this.daftar = penyimpanan.muat();
@@ -54,10 +54,10 @@ public class PengelolaKucing {
 
     // Mengambil seluruh kucing sebagai array untuk pilihan kucing pada form penitipan.
     public Kucing[] semuaKucing() {
-        return daftar.toArray(new Kucing[0]);
+        return daftar.toArray(Kucing[]::new);
     }
 
-    // Menelusuri ArrayList untuk mencari ID tanpa membedakan huruf besar dan kecil.
+    // Menelusuri linked list untuk mencari ID tanpa membedakan huruf besar dan kecil.
     public Kucing cariKucingById(String id) {
         if (id == null) return null;
         for (Kucing k : daftar) {
@@ -69,13 +69,13 @@ public class PengelolaKucing {
     // Pencarian layar menyaring data memori berdasarkan ID, nama, atau pemilik.
     public Kucing[] cariKucing(String kataKunci) {
         String kunci = normal(kataKunci);
-        ArrayList<Kucing> hasil = new ArrayList<>();
+        LinkedListManual<Kucing> hasil = new LinkedListManual<>();
         for (Kucing k : daftar) {
             if (kunci.isEmpty() || cocok(kunci, k.getIdKucing(), k.getNama(), k.getPemilik().getNama())) {
                 hasil.add(k);
             }
         }
-        return hasil.toArray(new Kucing[0]);
+        return hasil.toArray(Kucing[]::new);
     }
 
     // Mengambil nomor terbesar yang masih ada lalu menambah satu, misalnya K009 menjadi K010.
@@ -159,7 +159,7 @@ public class PengelolaKucing {
     public Penitipan[] cariPenitipan(String kataKunci, String status) {
         String kunci = normal(kataKunci);
         boolean semuaStatus = status == null || SEMUA_STATUS.equals(status);
-        ArrayList<Penitipan> hasil = new ArrayList<>();
+        LinkedListManual<Penitipan> hasil = new LinkedListManual<>();
         for (Kucing k : daftar) {
             for (Penitipan p : k.getDaftarPenitipan()) {
                 if (!semuaStatus && !status.equals(p.getStatus())) {
@@ -171,7 +171,7 @@ public class PengelolaKucing {
                 }
             }
         }
-        return hasil.toArray(new Penitipan[0]);
+        return hasil.toArray(Penitipan[]::new);
     }
 
     // Riwayat adalah penitipan berstatus Selesai, bukan tabel terpisah.

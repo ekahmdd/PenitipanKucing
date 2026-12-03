@@ -11,7 +11,7 @@ public class Main {
         // Jalankan antarmuka pada thread Swing.
         java.awt.EventQueue.invokeLater(() -> {
             try {
-                // Membaca kucing dan penitipan dari database untuk disimpan dalam ArrayList.
+                // Membaca kucing dan penitipan dari database untuk disimpan dalam linked list.
                 PengelolaKucing.inisialisasi();
             } catch (java.io.IOException e) {
                 JOptionPane.showMessageDialog(null,

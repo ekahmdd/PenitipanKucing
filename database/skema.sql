@@ -17,7 +17,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_akun_username ON akun (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS ux_akun_email    ON akun (lower(email));
 
 -- ============ Kucing ============
--- "urutan" menjaga urutan data seperti urutan di ArrayList saat dimuat ke memori.
+-- "urutan" menjaga urutan data seperti urutan di linked list saat dimuat ke memori.
 CREATE TABLE IF NOT EXISTS kucing (
     urutan          BIGINT GENERATED ALWAYS AS IDENTITY,
     id_kucing       TEXT PRIMARY KEY,
