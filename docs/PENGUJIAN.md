@@ -50,4 +50,6 @@ Pada pengujian linked list tanggal 3 Desember 2026, tes struktur data dan logika
 
 Ini adalah hasil pengujian sebelumnya, bukan jaminan hasil pada setiap lingkungan. Tes otomatis ini memanggil model/service; pemeriksaan interaksi tombol dan layout dilakukan terpisah melalui [skenario demo](PANDUAN_PENGGUNAAN.md).
 
-UjiLinkedList memeriksa list kosong, urutan penambahan, penghapusan node awal/tengah/akhir, pengisian kembali setelah kosong, batas indeks, array keluaran, dan iterator.
+UjiLinkedList memeriksa list kosong, urutan penambahan, penghapusan node awal/tengah/akhir, pengisian kembali setelah kosong, pencarian ID, penolakan data null, dan array keluaran pada kedua jenis linked list.
+
+Verifikasi 6 Desember 2026: implementasi node khusus tanpa generic/Iterable lulus tes linked list, tes logika, dan 33 pemeriksaan PostgreSQL 18.

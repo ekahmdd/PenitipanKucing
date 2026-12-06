@@ -16,7 +16,6 @@ public class RiwayatPanel extends javax.swing.JPanel implements Halaman {
 
     private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
-    // Constructor membuat tabel riwayat, mengatur lebar kolom, dan memasang pencarian saat teks berubah.
     public RiwayatPanel() {
         initComponents();
         tblRiwayat.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
@@ -25,6 +24,7 @@ public class RiwayatPanel extends javax.swing.JPanel implements Halaman {
         for (int i = 0; i < lebar.length; i++) {
             tblRiwayat.getColumnModel().getColumn(i).setPreferredWidth(lebar[i]);
         }
+        // KODE SEARCH: mengetik atau menghapus teks langsung memperbarui hasil pencarian.
         txtCari.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { muatTabel(); }
             @Override public void removeUpdate(DocumentEvent e) { muatTabel(); }
@@ -33,13 +33,11 @@ public class RiwayatPanel extends javax.swing.JPanel implements Halaman {
     }
 
     @Override
-    // Memperbarui tabel ketika halaman Riwayat dibuka dari Dashboard.
     public void muatUlang() {
         muatTabel();
     }
 
     @Override
-    // Mengembalikan null karena Riwayat hanya untuk membaca dan mencari data.
     public javax.swing.JButton getTombolUtama() {
         return null;
     }
@@ -126,7 +124,7 @@ public class RiwayatPanel extends javax.swing.JPanel implements Halaman {
 
     }// </editor-fold>//GEN-END:initComponents
 
-    // Service menyaring status Selesai, lalu hasilnya ditampilkan di tabel.
+    // MENAMPILKAN HASIL: ambil data dari pengelola, lalu isi baris tabel.
     private void muatTabel() {
         try {
             PengelolaKucing service = PengelolaKucing.getInstance();
@@ -134,9 +132,15 @@ public class RiwayatPanel extends javax.swing.JPanel implements Halaman {
             model.setRowCount(0);
             for (Penitipan p : service.riwayat(txtCari.getText())) {
                 Kucing kucing = service.kucingDariPenitipan(p);
+                String namaKucing = p.getIdKucing();
+                String namaPemilik = "-";
+                if (kucing != null) {
+                    namaKucing = kucing.getNama();
+                    namaPemilik = kucing.getPemilik().getNama();
+                }
                 model.addRow(new Object[]{p.getIdPenitipan(),
-                    kucing == null ? p.getIdKucing() : kucing.getNama(),
-                    kucing == null ? "-" : kucing.getPemilik().getNama(),
+                    namaKucing,
+                    namaPemilik,
                     p.getTanggalMasuk().format(FORMAT_TANGGAL), p.getTanggalKeluar().format(FORMAT_TANGGAL),
                     p.getJenisPerawatan(), p.getStatus()});
             }

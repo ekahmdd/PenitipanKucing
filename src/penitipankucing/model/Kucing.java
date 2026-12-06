@@ -1,6 +1,6 @@
 package penitipankucing.model;
 
-import penitipankucing.strukturdata.LinkedListManual;
+import penitipankucing.strukturdata.PenitipanLinkedList;
 
 // Satu kucing memiliki pemilik dan daftar penitipan berbentuk linked list.
 public class Kucing {
@@ -14,12 +14,9 @@ public class Kucing {
     private String ras;
     private int umur;
     private String warna;
-    // Menyimpan objek berisi nama dan kontak pemilik kucing ini.
     private Pemilik pemilik;
-    // Menyimpan seluruh penitipan milik kucing ini, baik yang aktif maupun selesai.
-    private final LinkedListManual<Penitipan> daftarPenitipan = new LinkedListManual<>();
+    private final PenitipanLinkedList daftarPenitipan = new PenitipanLinkedList();
 
-    // Constructor menerima data awal dan memvalidasinya sebelum objek digunakan.
     public Kucing(String idKucing, String nama, String jenisKelamin, String ras,
             int umur, String warna, Pemilik pemilik) {
         this.idKucing = Periksa.wajib(idKucing, "ID kucing");
@@ -31,7 +28,6 @@ public class Kucing {
         this.pemilik = periksaPemilik(pemilik);
     }
 
-    // Membatasi nilai jenis kelamin agar hanya Jantan atau Betina.
     private static String periksaJenisKelamin(String jk) {
         if (JANTAN.equals(jk) || BETINA.equals(jk)) {
             return jk;
@@ -39,7 +35,6 @@ public class Kucing {
         throw new IllegalArgumentException("Jenis kelamin harus Jantan atau Betina.");
     }
 
-    // Menolak umur negatif dan mengembalikan umur yang valid.
     private static int periksaUmur(int umur) {
         if (umur < 0) {
             throw new IllegalArgumentException("Umur tidak boleh negatif.");
@@ -47,7 +42,6 @@ public class Kucing {
         return umur;
     }
 
-    // Memastikan setiap kucing mempunyai objek pemilik.
     private static Pemilik periksaPemilik(Pemilik pemilik) {
         if (pemilik == null) {
             throw new IllegalArgumentException("Pemilik wajib diisi.");
@@ -55,9 +49,8 @@ public class Kucing {
         return pemilik;
     }
 
-    // Mencari penitipan berstatus aktif; null berarti kucing boleh dititipkan lagi.
     public Penitipan getPenitipanAktif() {
-        for (Penitipan p : daftarPenitipan) {
+        for (Penitipan p : daftarPenitipan.toArray()) {
             if (p.isAktif()) {
                 return p;
             }
@@ -65,7 +58,6 @@ public class Kucing {
         return null;
     }
 
-    // Menambahkan penitipan setelah memeriksa ID unik, kecocokan kucing, dan batas satu penitipan aktif.
     public void tambahPenitipan(Penitipan p) {
         if (p == null) {
             throw new IllegalArgumentException("Data penitipan wajib diisi.");
@@ -73,7 +65,7 @@ public class Kucing {
         if (!idKucing.equalsIgnoreCase(p.getIdKucing())) {
             throw new IllegalArgumentException("Penitipan ini bukan milik kucing " + idKucing + ".");
         }
-        for (Penitipan x : daftarPenitipan) {
+        for (Penitipan x : daftarPenitipan.toArray()) {
             if (x.getIdPenitipan().equalsIgnoreCase(p.getIdPenitipan())) {
                 throw new IllegalArgumentException("ID penitipan sudah dipakai.");
             }
@@ -81,17 +73,16 @@ public class Kucing {
         if (p.isAktif() && getPenitipanAktif() != null) {
             throw new IllegalStateException("Kucing ini masih memiliki penitipan aktif.");
         }
-        daftarPenitipan.add(p);
+        daftarPenitipan.tambah(p);
     }
 
-    // Menghapus objek penitipan dari daftar kucing ini; true jika berhasil ditemukan dan dihapus.
     public boolean hapusPenitipan(Penitipan p) {
-        return daftarPenitipan.remove(p);
+        return daftarPenitipan.hapus(p);
     }
 
     // Memberikan array salinan referensi; perubahan isi array tidak mengubah rantai node internal.
     public Penitipan[] getDaftarPenitipan() {
-        return daftarPenitipan.toArray(Penitipan[]::new);
+        return daftarPenitipan.toArray();
     }
 
     // Ubah identitas dan pemilik tanpa menghapus riwayat penitipan.
@@ -105,7 +96,6 @@ public class Kucing {
         setPemilik(sumber.pemilik);
     }
 
-    // Getter membaca atribut private; setter di bawah mengubah atribut melalui pemeriksaan model.
     public String getIdKucing() {
         return idKucing;
     }
@@ -114,7 +104,7 @@ public class Kucing {
     public void setIdKucing(String idKucing) {
         String baru = Periksa.wajib(idKucing, "ID kucing");
         this.idKucing = baru;
-        for (Penitipan p : daftarPenitipan) {
+        for (Penitipan p : daftarPenitipan.toArray()) {
             p.setIdKucing(baru);
         }
     }
@@ -168,7 +158,6 @@ public class Kucing {
     }
 
     @Override
-    // Menentukan teks kucing di ComboBox, misalnya K001 - Milo.
     public String toString() {
         return idKucing + " - " + nama;
     }

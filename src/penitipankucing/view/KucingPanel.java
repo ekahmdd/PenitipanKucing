@@ -14,13 +14,11 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(KucingPanel.class.getName());
 
-    // Menyimpan ID baris yang dipilih untuk operasi Ubah/Hapus; null berarti mode tambah.
     private String idTerpilih = null;
 
     // Cegah pengisian tabel oleh program dianggap sebagai pilihan pengguna.
     private boolean sedangMengisiTabel = false;
 
-    // Constructor membuat form dan memasang pendengar perubahan pilihan tabel serta teks pencarian.
     public KucingPanel() {
         initComponents();
         tblKucing.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
@@ -29,6 +27,7 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
                 pilihBaris();
             }
         });
+        // KODE SEARCH: mengetik atau menghapus teks langsung memperbarui hasil pencarian.
         txtCari.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -48,14 +47,12 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
     }
 
     @Override
-    // Menyegarkan tabel dan ID otomatis dari data service setiap kali halaman dibuka.
     public void muatUlang() {
         bersihkanPilihanBasi();
         muatTabel();
         tampilkanIdBerikutnya();
     }
 
-    // Mengosongkan form jika data yang sebelumnya dipilih sudah tidak ada dalam service.
     private void bersihkanPilihanBasi() {
         if (idTerpilih == null) {
             return;
@@ -70,7 +67,6 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
     }
 
     @Override
-    // Menetapkan tombol Tambah sebagai aksi default ketika Enter ditekan.
     public javax.swing.JButton getTombolUtama() {
         return btnTambah;
     }
@@ -314,7 +310,7 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnTambahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahActionPerformed
-        // Membaca form, meminta service menambah kucing, lalu mereset isian dan memperbarui tabel.
+        // KODE TOMBOL TAMBAH: membaca form, memvalidasi, lalu menyimpan data baru.
         if (idTerpilih != null) {
             peringatan("Anda sedang memilih data kucing " + idTerpilih
                     + ". Klik Reset terlebih dahulu untuk menambah data baru.", btnReset);
@@ -337,7 +333,7 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
     }//GEN-LAST:event_btnTambahActionPerformed
 
     private void btnUbahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUbahActionPerformed
-        // Memastikan ada kucing terpilih sebelum menyimpan isian baru melalui service.
+        // KODE TOMBOL UBAH: menyimpan perubahan pada data yang dipilih.
         if (idTerpilih == null) {
             peringatan("Pilih data kucing di tabel terlebih dahulu.", null);
             return;
@@ -359,7 +355,7 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
     }//GEN-LAST:event_btnUbahActionPerformed
 
     private void btnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHapusActionPerformed
-        // Meminta konfirmasi sebelum menghapus kucing terpilih melalui service.
+        // KODE TOMBOL HAPUS: meminta konfirmasi lalu menghapus data yang dipilih.
         if (idTerpilih == null) {
             peringatan("Pilih data kucing di tabel terlebih dahulu.", null);
             return;
@@ -372,9 +368,13 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
             return;
         }
         int riwayat = kucing.getDaftarPenitipan().length;
-        String pertanyaan = riwayat == 0
-                ? "Hapus data kucing " + kucing + "?"
-                : "Kucing " + kucing + " memiliki " + riwayat + " riwayat penitipan yang ikut terhapus.\nLanjutkan?";
+        String pertanyaan;
+        if (riwayat == 0) {
+            pertanyaan = "Hapus data kucing " + kucing + "?";
+        } else {
+            pertanyaan = "Kucing " + kucing + " memiliki " + riwayat
+                    + " riwayat penitipan yang ikut terhapus.\nLanjutkan?";
+        }
         int pilihan = JOptionPane.showConfirmDialog(this, pertanyaan, "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION,
                 JOptionPane.WARNING_MESSAGE);
         if (pilihan != JOptionPane.YES_OPTION) {
@@ -394,19 +394,22 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
     }//GEN-LAST:event_btnHapusActionPerformed
 
     private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
-        // Mengosongkan form dan pencarian agar pengguna dapat mulai memasukkan data baru.
+        // KODE TOMBOL RESET: membersihkan isian dan pilihan; tidak menghapus database.
         resetForm();
         txtCari.setText("");
         muatTabel();
     }//GEN-LAST:event_btnResetActionPerformed
 
-    // Ambil hasil pencarian dari memori lalu tampilkan sebagai baris tabel.
+    // MENAMPILKAN HASIL: ambil data dari pengelola, lalu isi baris tabel.
     private void muatTabel() {
         sedangMengisiTabel = true;
         try {
             DefaultTableModel model = (DefaultTableModel) tblKucing.getModel();
             model.setRowCount(0);
-            for (Kucing k : PengelolaKucing.getInstance().cariKucing(txtCari.getText())) {
+            String kataKunci = txtCari.getText();
+            PengelolaKucing pengelola = PengelolaKucing.getInstance();
+            Kucing[] hasilPencarian = pengelola.cariKucing(kataKunci);
+            for (Kucing k : hasilPencarian) {
                 model.addRow(new Object[]{k.getIdKucing(), k.getNama(), k.getJenisKelamin(), k.getRas(), k.getUmur(),
                     k.getWarna(), k.getPemilik().getNama(), k.getPemilik().getNomorTelepon()});
             }
@@ -426,7 +429,7 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Simpan ID pilihan dan isi form agar data dapat diubah atau dihapus.
+    // KLIK BARIS TABEL: ambil data pilihan dan tampilkan pada form.
     private void pilihBaris() {
         int baris = tblKucing.getSelectedRow();
         if (baris < 0) {
@@ -447,7 +450,6 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
         txtTelepon.setText(kucing.getPemilik().getNomorTelepon());
     }
 
-    // Menghapus pilihan dan isian form, lalu menyiapkan ID untuk data baru; tidak menghapus database.
     private void resetForm() {
         idTerpilih = null;
         tampilkanIdBerikutnya();
@@ -462,7 +464,6 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
         txtNama.requestFocus();
     }
 
-    // Mengisi kolom ID otomatis hanya saat pengguna tidak sedang memilih data lama.
     private void tampilkanIdBerikutnya() {
         if (idTerpilih != null) {
             return;
@@ -475,12 +476,16 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Validasi input sebelum membuat objek Pemilik dan Kucing.
+    // MEMBACA INPUT: ubah isian form menjadi objek model yang valid.
     private Kucing bacaForm() {
 
         String id;
         try {
-            id = idTerpilih != null ? idTerpilih : PengelolaKucing.getInstance().idKucingBerikutnya();
+            if (idTerpilih != null) {
+                id = idTerpilih;
+            } else {
+                id = PengelolaKucing.getInstance().idKucingBerikutnya();
+            }
         } catch (IllegalStateException e) {
             peringatan(e.getMessage(), null);
             return null;
@@ -540,12 +545,10 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Menampilkan dialog pemberitahuan setelah operasi berhasil.
     private void info(String pesan) {
         JOptionPane.showMessageDialog(this, pesan, "Informasi", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // Menampilkan masalah input dan memindahkan fokus ke komponen yang perlu diperbaiki.
     private void peringatan(String pesan, javax.swing.JComponent fokus) {
         JOptionPane.showMessageDialog(this, pesan, "Perhatian", JOptionPane.WARNING_MESSAGE);
         if (fokus != null) {
@@ -553,7 +556,6 @@ public class KucingPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Mencatat error, menampilkan kegagalan database, dan menyegarkan tabel dari kondisi service.
     private void gagalSimpan(IOException e) {
         logger.log(java.util.logging.Level.WARNING, "Gagal menyimpan data", e);
         JOptionPane.showMessageDialog(this, "Gagal menyimpan data.\n" + e.getMessage(), "Kesalahan",

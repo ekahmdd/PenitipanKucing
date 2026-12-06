@@ -2,7 +2,8 @@ package penitipankucing.service;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import penitipankucing.strukturdata.LinkedListManual;
+import penitipankucing.strukturdata.KucingLinkedList;
+import penitipankucing.strukturdata.PenitipanLinkedList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import penitipankucing.model.Kucing;
@@ -19,28 +20,22 @@ public class PengelolaKucing {
     // Menyimpan satu service bersama agar semua halaman memakai kumpulan data yang sama.
     private static PengelolaKucing instance;
 
-    // Menyimpan komponen yang bertugas membaca dan menulis data permanen.
     private final PenyimpananKucing penyimpanan;
-    // Menyimpan semua kucing yang sedang dikelola aplikasi di memori.
-    private final LinkedListManual<Kucing> daftar;
+    private final KucingLinkedList daftar;
 
-    // Constructor menerima komponen penyimpanan dan langsung memuat isi awal linked list.
     public PengelolaKucing(PenyimpananKucing penyimpanan) throws IOException {
         this.penyimpanan = penyimpanan;
         this.daftar = penyimpanan.muat();
     }
 
-    // Dipanggil Main untuk membuat service dengan penyimpanan PostgreSQL dari konfigurasi.
     public static synchronized void inisialisasi() throws IOException {
         inisialisasi(new PenyimpananKucing());
     }
 
-    // Membuat instance dengan penyimpanan yang diberikan, termasuk penyimpanan pengganti untuk pengujian.
     public static synchronized void inisialisasi(PenyimpananKucing penyimpanan) throws IOException {
         instance = new PengelolaKucing(penyimpanan);
     }
 
-    // Semua halaman memakai instance service yang sama.
     public static synchronized PengelolaKucing getInstance() {
         if (instance == null) {
             try {
@@ -52,42 +47,36 @@ public class PengelolaKucing {
         return instance;
     }
 
-    // Mengambil seluruh kucing sebagai array untuk pilihan kucing pada form penitipan.
     public Kucing[] semuaKucing() {
-        return daftar.toArray(Kucing[]::new);
+        return daftar.toArray();
     }
 
-    // Menelusuri linked list untuk mencari ID tanpa membedakan huruf besar dan kecil.
     public Kucing cariKucingById(String id) {
-        if (id == null) return null;
-        for (Kucing k : daftar) {
-            if (k.getIdKucing().equalsIgnoreCase(id.trim())) return k;
-        }
-        return null;
+        return daftar.cariById(id);
     }
 
-    // Pencarian layar menyaring data memori berdasarkan ID, nama, atau pemilik.
+    // LOGIKA SEARCH KUCING: dipanggil muatTabel() pada KucingPanel.
     public Kucing[] cariKucing(String kataKunci) {
         String kunci = normal(kataKunci);
-        LinkedListManual<Kucing> hasil = new LinkedListManual<>();
-        for (Kucing k : daftar) {
-            if (kunci.isEmpty() || cocok(kunci, k.getIdKucing(), k.getNama(), k.getPemilik().getNama())) {
-                hasil.add(k);
+        KucingLinkedList hasil = new KucingLinkedList();
+        for (Kucing k : daftar.toArray()) {
+            boolean kataKunciKosong = kunci.isEmpty();
+            boolean dataCocok = cocok(kunci, k.getIdKucing(), k.getNama(), k.getPemilik().getNama());
+            if (kataKunciKosong || dataCocok) {
+                hasil.tambah(k);
             }
         }
-        return hasil.toArray(Kucing[]::new);
+        return hasil.toArray();
     }
 
-    // Mengambil nomor terbesar yang masih ada lalu menambah satu, misalnya K009 menjadi K010.
     public String idKucingBerikutnya() {
         int terbesar = 0;
-        for (Kucing k : daftar) {
+        for (Kucing k : daftar.toArray()) {
             terbesar = Math.max(terbesar, nomorDariId(POLA_ID_KUCING, k.getIdKucing()));
         }
         return String.format("K%03d", terbesar + 1);
     }
 
-    // Menolak kucing kosong atau ID duplikat, lalu menyimpan hasil penambahan ke database.
     public void tambahKucing(Kucing kucing) throws IOException {
         if (kucing == null) {
             throw new IllegalArgumentException("Data kucing wajib diisi.");
@@ -95,11 +84,11 @@ public class PengelolaKucing {
         if (cariKucingById(kucing.getIdKucing()) != null) {
             throw new IllegalArgumentException("ID kucing sudah dipakai.");
         }
+        // Simpan dahulu. Jika SQL gagal, penambahan ke linked list tidak dijalankan.
         penyimpanan.tambahKucing(kucing);
-        daftar.add(kucing);
+        daftar.tambah(kucing);
     }
 
-    // Memastikan kucing ada dan ID tidak bentrok sebelum memperbarui list dan menyimpan perubahan.
     public void ubahKucing(String idLama, Kucing dataBaru) throws IOException {
         if (dataBaru == null) {
             throw new IllegalArgumentException("Data kucing wajib diisi.");
@@ -116,7 +105,6 @@ public class PengelolaKucing {
         ada.perbarui(dataBaru);
     }
 
-    // Kucing hanya boleh dihapus setelah tidak memiliki penitipan aktif.
     public void hapusKucing(String id) throws IOException {
         Kucing ada = cariKucingById(id);
         if (ada == null) {
@@ -127,20 +115,18 @@ public class PengelolaKucing {
                     + "Selesaikan penitipannya terlebih dahulu.");
         }
         penyimpanan.hapusKucing(ada.getIdKucing());
-        daftar.remove(ada);
+        daftar.hapus(ada);
     }
 
-    // Mengambil penitipan semua kucing tanpa membatasi kata kunci atau status.
     public Penitipan[] semuaPenitipan() {
         return cariPenitipan("", SEMUA_STATUS);
     }
 
-    // Menelusuri daftar penitipan setiap kucing untuk menemukan ID yang diminta.
     public Penitipan cariPenitipanById(String id) {
         if (id == null) {
             return null;
         }
-        for (Kucing k : daftar) {
+        for (Kucing k : daftar.toArray()) {
             for (Penitipan p : k.getDaftarPenitipan()) {
                 if (p.getIdPenitipan().equalsIgnoreCase(id.trim())) {
                     return p;
@@ -150,28 +136,29 @@ public class PengelolaKucing {
         return null;
     }
 
-    // Mengambil objek kucing terkait agar tabel dapat menampilkan nama kucing dan pemiliknya.
     public Kucing kucingDariPenitipan(Penitipan p) {
-        return p == null ? null : cariKucingById(p.getIdKucing());
+        if (p == null) {
+            return null;
+        }
+        return cariKucingById(p.getIdKucing());
     }
 
-    // Menyaring penitipan sesuai status dan kata kunci pada ID, nama kucing, atau pemilik.
     public Penitipan[] cariPenitipan(String kataKunci, String status) {
         String kunci = normal(kataKunci);
         boolean semuaStatus = status == null || SEMUA_STATUS.equals(status);
-        LinkedListManual<Penitipan> hasil = new LinkedListManual<>();
-        for (Kucing k : daftar) {
+        PenitipanLinkedList hasil = new PenitipanLinkedList();
+        for (Kucing k : daftar.toArray()) {
             for (Penitipan p : k.getDaftarPenitipan()) {
                 if (!semuaStatus && !status.equals(p.getStatus())) {
                     continue;
                 }
                 if (kunci.isEmpty() || cocok(kunci, p.getIdPenitipan(), p.getIdKucing(),
                         k.getNama(), k.getPemilik().getNama())) {
-                    hasil.add(p);
+                    hasil.tambah(p);
                 }
             }
         }
-        return hasil.toArray(Penitipan[]::new);
+        return hasil.toArray();
     }
 
     // Riwayat adalah penitipan berstatus Selesai, bukan tabel terpisah.
@@ -179,10 +166,9 @@ public class PengelolaKucing {
         return cariPenitipan(kataKunci, Penitipan.STATUS_SELESAI);
     }
 
-    // Mencari nomor penitipan terbesar di semua kucing untuk membuat ID P berikutnya.
     public String idPenitipanBerikutnya() {
         int terbesar = 0;
-        for (Kucing k : daftar) {
+        for (Kucing k : daftar.toArray()) {
             for (Penitipan p : k.getDaftarPenitipan()) {
                 terbesar = Math.max(terbesar, nomorDariId(POLA_ID_PENITIPAN, p.getIdPenitipan()));
             }
@@ -190,7 +176,6 @@ public class PengelolaKucing {
         return String.format("P%03d", terbesar + 1);
     }
 
-    // Memastikan kucing terdaftar dan ID penitipan unik sebelum menambahkan serta menyimpannya.
     public void tambahPenitipan(Penitipan penitipan) throws IOException {
         if (penitipan == null) {
             throw new IllegalArgumentException("Data penitipan wajib diisi.");
@@ -213,7 +198,6 @@ public class PengelolaKucing {
         kucing.tambahPenitipan(baru);
     }
 
-    // Edit detail tanpa mengganti status yang sedang tersimpan.
     public void ubahPenitipan(String idLama, String idBaru, LocalDate masuk,
             LocalDate keluar, String jenisPerawatan, String catatan) throws IOException {
         Penitipan p = cariPenitipanById(idLama);
@@ -228,11 +212,12 @@ public class PengelolaKucing {
     public void ubahPenitipan(String idLama, String idBaru, LocalDate masuk,
             LocalDate keluar, String jenisPerawatan, String catatan, String status) throws IOException {
         Penitipan p = cariPenitipanById(idLama);
-        if (p == null) throw new IllegalArgumentException("Data penitipan tidak ditemukan.");
+        if (p == null) {
+            throw new IllegalArgumentException("Data penitipan tidak ditemukan.");
+        }
         if (!p.isAktif() && !Penitipan.STATUS_SELESAI.equals(status)) {
             throw new IllegalStateException("Penitipan yang sudah selesai tidak dapat diaktifkan kembali.");
         }
-        // Validasi calon data sebelum mengubah objek yang sedang tersimpan.
         Penitipan baru = new Penitipan(idBaru, p.getIdKucing(), masuk, keluar, jenisPerawatan, catatan, status);
         Penitipan lain = cariPenitipanById(idBaru);
         if (lain != null && lain != p) {
@@ -246,7 +231,6 @@ public class PengelolaKucing {
         if (!baru.isAktif()) p.selesaikan();
     }
 
-    // Menolak data yang tidak ada atau sudah selesai, lalu menyimpan perubahan status menjadi Selesai.
     public void selesaikanPenitipan(String id) throws IOException {
         Penitipan p = cariPenitipanById(id);
         if (p == null) {
@@ -259,7 +243,6 @@ public class PengelolaKucing {
         p.selesaikan();
     }
 
-    // Menghapus penitipan dari daftar kucing terkait dan menyimpan hasilnya ke database.
     public void hapusPenitipan(String id) throws IOException {
         Penitipan p = cariPenitipanById(id);
         if (p == null) {
@@ -273,25 +256,21 @@ public class PengelolaKucing {
         kucing.hapusPenitipan(p);
     }
 
-    // Mengambil jumlah kucing untuk kartu ringkasan pada Beranda.
     public int getTotalKucing() {
-        return daftar.size();
+        return daftar.getJumlah();
     }
 
-    // Menghitung penitipan aktif untuk kartu ringkasan pada Beranda.
     public int getJumlahPenitipanAktif() {
         return hitungPenitipan(true);
     }
 
-    // Menghitung penitipan selesai untuk kartu ringkasan pada Beranda.
     public int getJumlahPenitipanSelesai() {
         return hitungPenitipan(false);
     }
 
-    // Menjumlahkan penitipan yang nilai isAktif-nya sesuai parameter yang diminta.
     private int hitungPenitipan(boolean aktif) {
         int jumlah = 0;
-        for (Kucing k : daftar) {
+        for (Kucing k : daftar.toArray()) {
             for (Penitipan p : k.getDaftarPenitipan()) {
                 if (p.isAktif() == aktif) {
                     jumlah++;
@@ -301,18 +280,21 @@ public class PengelolaKucing {
         return jumlah;
     }
 
-    // Mengambil bagian angka dari ID yang sesuai pola; ID di luar pola dianggap bernilai nol.
     private static int nomorDariId(Pattern pola, String id) {
         Matcher m = pola.matcher(id);
-        return m.matches() ? Integer.parseInt(m.group(1)) : 0;
+        if (m.matches()) {
+            return Integer.parseInt(m.group(1));
+        }
+        return 0;
     }
 
-    // Meratakan kata kunci menjadi huruf kecil tanpa spasi tepi; null dianggap teks kosong.
     private static String normal(String s) {
-        return s == null ? "" : s.trim().toLowerCase();
+        if (s == null) {
+            return "";
+        }
+        return s.trim().toLowerCase();
     }
 
-    // Menghasilkan true jika setidaknya satu bidang mengandung kata kunci pencarian.
     private static boolean cocok(String kunci, String... bidang) {
         for (String b : bidang) {
             if (b != null && b.toLowerCase().contains(kunci)) {

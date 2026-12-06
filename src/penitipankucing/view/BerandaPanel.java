@@ -9,16 +9,18 @@ public class BerandaPanel extends javax.swing.JPanel implements Halaman {
 
     private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(BerandaPanel.class.getName());
 
-    // Constructor membuat label dan kartu ringkasan dari rancangan GUI Builder.
     public BerandaPanel() {
         initComponents();
     }
 
     @Override
-    // Mengambil profil akun serta jumlah data dari service, lalu memperbarui label Beranda.
     public void muatUlang() {
         Akun akun = PengelolaAkun.getAkunAktif();
-        lblSapaan.setText(akun == null ? "Selamat datang." : "Selamat datang, " + akun.getNamaLengkap() + ".");
+        if (akun == null) {
+            lblSapaan.setText("Selamat datang.");
+        } else {
+            lblSapaan.setText("Selamat datang, " + akun.getNamaLengkap() + ".");
+        }
         try {
             PengelolaKucing service = PengelolaKucing.getInstance();
             lblJumlahKucing.setText(String.valueOf(service.getTotalKucing()));
@@ -32,7 +34,6 @@ public class BerandaPanel extends javax.swing.JPanel implements Halaman {
     }
 
     @Override
-    // Mengembalikan null karena Beranda tidak mempunyai tombol aksi untuk Enter.
     public javax.swing.JButton getTombolUtama() {
         return null;
     }

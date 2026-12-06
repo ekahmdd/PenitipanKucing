@@ -10,7 +10,6 @@ public class RegisterForm extends javax.swing.JFrame {
 
     private static final char ECHO = '\u2022';
 
-    // Constructor membuat form pendaftaran dan menetapkan tombol Daftar sebagai aksi Enter.
     public RegisterForm() {
         initComponents();
         setLocationRelativeTo(null);
@@ -226,14 +225,16 @@ public class RegisterForm extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void chkTampilActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkTampilActionPerformed
-        // Menampilkan atau menyamarkan kedua kolom password secara bersamaan.
-        char echo = chkTampil.isSelected() ? (char) 0 : ECHO;
+        char echo = ECHO;
+        if (chkTampil.isSelected()) {
+            echo = (char) 0;
+        }
         txtPassword.setEchoChar(echo);
         txtKonfirmasi.setEchoChar(echo);
     }//GEN-LAST:event_chkTampilActionPerformed
 
     private void btnDaftarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDaftarActionPerformed
-        // Memeriksa isian dan konfirmasi password, lalu meminta PengelolaAkun mendaftarkan akun.
+        // KODE TOMBOL DAFTAR: membuka form atau memproses pendaftaran akun sesuai halaman.
         String nama = txtNama.getText().trim();
         String email = txtEmail.getText().trim();
         String telepon = txtTelepon.getText().trim();
@@ -265,11 +266,10 @@ public class RegisterForm extends javax.swing.JFrame {
     }//GEN-LAST:event_btnDaftarActionPerformed
 
     private void btnKembaliActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKembaliActionPerformed
-        // Membatalkan pengisian pendaftaran dan kembali ke halaman login.
+        // KODE TOMBOL KEMBALI: menutup pendaftaran dan menampilkan login.
         kembaliKeLogin();
     }//GEN-LAST:event_btnKembaliActionPerformed
 
-    // Menerjemahkan nama field dari PengelolaAkun menjadi komponen input yang perlu diberi fokus.
     private javax.swing.JComponent kolom(String field) {
         switch (field) {
             case PengelolaAkun.F_NAMA: return txtNama;
@@ -281,7 +281,6 @@ public class RegisterForm extends javax.swing.JFrame {
         }
     }
 
-    // Menampilkan kesalahan pada label dan mengarahkan kursor ke isian yang salah.
     private void tampilkanPesan(String pesan, javax.swing.JComponent fokus) {
         lblPesan.setText(pesan);
         if (fokus != null) {
@@ -289,7 +288,6 @@ public class RegisterForm extends javax.swing.JFrame {
         }
     }
 
-    // Membuka jendela login baru dan menutup jendela pendaftaran ini.
     private void kembaliKeLogin() {
         new LoginForm().setVisible(true);
         dispose();

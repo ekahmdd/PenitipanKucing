@@ -7,7 +7,7 @@ import java.nio.file.Path;
 import java.sql.*;
 import java.time.LocalDate;
 import java.util.*;
-import penitipankucing.strukturdata.LinkedListManual;
+import penitipankucing.strukturdata.KucingLinkedList;
 import java.util.logging.Logger;
 import penitipankucing.model.*;
 
@@ -76,34 +76,34 @@ public class UjiPengelola {
     }
 
     private static class PenyimpananMemori extends PenyimpananKucing {
-        LinkedListManual<Kucing> tersimpan = new LinkedListManual<>();
+        KucingLinkedList tersimpan = new KucingLinkedList();
         boolean gagal;
 
-        public LinkedListManual<Kucing> muat() { return salin(tersimpan); }
+        public KucingLinkedList muat() { return salin(tersimpan); }
         private void periksa() throws IOException {
             if (gagal) throw new IOException("Simulasi kegagalan simpan");
         }
         private Kucing cari(String id) {
-            for (Kucing k : tersimpan) if (k.getIdKucing().equals(id)) return k;
+            for (Kucing k : tersimpan.toArray()) if (k.getIdKucing().equals(id)) return k;
             throw new NoSuchElementException();
         }
         private Penitipan cariPenitipan(String id) {
-            for (Kucing k : tersimpan) {
+            for (Kucing k : tersimpan.toArray()) {
                 for (Penitipan p : k.getDaftarPenitipan()) if (p.getIdPenitipan().equals(id)) return p;
             }
             throw new NoSuchElementException();
         }
         public void tambahKucing(Kucing k) throws IOException {
             periksa();
-            LinkedListManual<Kucing> satu = new LinkedListManual<>();
-            satu.add(k);
-            tersimpan.add(salin(satu).get(0));
+            KucingLinkedList satu = new KucingLinkedList();
+            satu.tambah(k);
+            tersimpan.tambah(salin(satu).toArray()[0]);
         }
         public void ubahKucing(String id, Kucing k) throws IOException {
             periksa(); cari(id).perbarui(k);
         }
         public void hapusKucing(String id) throws IOException {
-            periksa(); tersimpan.remove(cari(id));
+            periksa(); tersimpan.hapus(cari(id));
         }
         public void tambahPenitipan(Penitipan p) throws IOException {
             periksa();
@@ -127,16 +127,16 @@ public class UjiPengelola {
             Penitipan p = cariPenitipan(id);
             cari(p.getIdKucing()).hapusPenitipan(p);
         }
-        private LinkedListManual<Kucing> salin(LinkedListManual<Kucing> sumber) {
-            LinkedListManual<Kucing> hasil = new LinkedListManual<>();
-            for (Kucing k : sumber) {
+        private KucingLinkedList salin(KucingLinkedList sumber) {
+            KucingLinkedList hasil = new KucingLinkedList();
+            for (Kucing k : sumber.toArray()) {
                 Kucing baru = new Kucing(k.getIdKucing(), k.getNama(), k.getJenisKelamin(), k.getRas(), k.getUmur(), k.getWarna(),
                         new Pemilik(k.getPemilik().getNama(), k.getPemilik().getNomorTelepon()));
                 for (Penitipan p : k.getDaftarPenitipan()) {
                     baru.tambahPenitipan(new Penitipan(p.getIdPenitipan(), p.getIdKucing(), p.getTanggalMasuk(), p.getTanggalKeluar(),
                             p.getJenisPerawatan(), p.getCatatan(), p.getStatus()));
                 }
-                hasil.add(baru);
+                hasil.tambah(baru);
             }
             return hasil;
         }
@@ -154,8 +154,8 @@ public class UjiPengelola {
             cek(PengelolaAkun.validasi("Budi", "salah", "081234567890", "budi", "rahasia123") != null);
             cek(PengelolaAkun.register("Budi", "budi@example.com", "0812-3456-7890", "budi", "rahasia123") == null);
             cek(PengelolaAkun.adaAkun());
-            cek(!driver.akun.get(0)[2].equals("rahasia123"));
-            cek(Base64.getDecoder().decode(driver.akun.get(0)[1]).length == 16);
+            cek(!driver.akun[0][2].equals("rahasia123"));
+            cek(Base64.getDecoder().decode(driver.akun[0][1]).length == 16);
             cek(PengelolaAkun.register("Budi", "lain@example.com", "081234567890", "BUDI", "rahasia123") != null);
             cek(PengelolaAkun.register("Budi", "BUDI@example.com", "081234567890", "lain", "rahasia123") != null);
             cek(!PengelolaAkun.login("budi", "salah"));
@@ -166,7 +166,7 @@ public class UjiPengelola {
             cek(!PengelolaAkun.isSudahLogin());
             cek(PengelolaAkun.login("BUDI@EXAMPLE.COM", "rahasia123"));
             cek(!PengelolaAkun.login("tidak-ada", "rahasia123"));
-            driver.akun.get(0)[2] = "hash rusak";
+            driver.akun[0][2] = "hash rusak";
             cek(!PengelolaAkun.login("budi", "rahasia123"));
         } finally {
             PengelolaAkun.logout();
@@ -178,7 +178,7 @@ public class UjiPengelola {
 
     // JDBC pengganti khusus tes: query akun berjalan di memori, bukan PostgreSQL pengguna.
     private static class DriverAkun implements Driver {
-        final LinkedListManual<String[]> akun = new LinkedListManual<>();
+        String[][] akun = new String[0][];
         public boolean acceptsURL(String url) { return url.startsWith("jdbc:uji-akun:"); }
         public Connection connect(String url, Properties info) {
             if (!acceptsURL(url)) return null;
@@ -198,22 +198,25 @@ public class UjiPengelola {
                     case "setString": nilai[(int) args[0] - 1] = (String) args[1]; return null;
                     case "executeUpdate":
                         cek(sql.startsWith("INSERT INTO akun"));
-                        akun.add(nilai.clone());
+                        akun = Arrays.copyOf(akun, akun.length + 1);
+                        akun[akun.length - 1] = nilai.clone();
                         return 1;
                     case "executeQuery":
                         String query = sql == null ? (String) args[0] : sql;
-                        LinkedListManual<String[]> hasil = new LinkedListManual<>();
+                        String[][] hasil = new String[akun.length][];
+                        int jumlahHasil = 0;
                         for (String[] a : akun) {
                             boolean cocok = query.equals("SELECT 1 FROM akun LIMIT 1")
                                     || (query.contains("lower(username)") && a[0].equalsIgnoreCase(nilai[0]))
                                     || (query.contains("lower(email)") && a[4].equalsIgnoreCase(nilai[0]));
-                            if (cocok) hasil.add(a);
+                            if (cocok) hasil[jumlahHasil++] = a;
                         }
+                        final int jumlah = jumlahHasil;
                         int[] posisi = {-1};
                         return proxy(ResultSet.class, (r, m, v) -> {
                             switch (m.getName()) {
-                                case "next": return ++posisi[0] < hasil.size();
-                                case "getString": return hasil.get(posisi[0])[(int) v[0] - 1];
+                                case "next": return ++posisi[0] < jumlah;
+                                case "getString": return hasil[posisi[0]][(int) v[0] - 1];
                                 case "close": return null;
                                 default: throw new UnsupportedOperationException(m.getName());
                             }

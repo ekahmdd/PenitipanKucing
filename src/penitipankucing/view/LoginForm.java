@@ -10,7 +10,6 @@ public class LoginForm extends javax.swing.JFrame {
 
     private static final char ECHO = '\u2022';
 
-    // Constructor membuat komponen, menengahkan jendela, dan menghubungkan Enter dengan tombol Login.
     public LoginForm() {
         initComponents();
         setLocationRelativeTo(null);
@@ -186,12 +185,15 @@ public class LoginForm extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void chkTampilActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_chkTampilActionPerformed
-        // Menampilkan atau menyamarkan password sesuai keadaan checkbox.
-        txtPassword.setEchoChar(chkTampil.isSelected() ? (char) 0 : ECHO);
+        if (chkTampil.isSelected()) {
+            txtPassword.setEchoChar((char) 0);
+        } else {
+            txtPassword.setEchoChar(ECHO);
+        }
     }//GEN-LAST:event_chkTampilActionPerformed
 
     private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
-        // Memeriksa input dan kecocokan akun melalui PengelolaAkun; jika berhasil, membuka Dashboard.
+        // KODE TOMBOL LOGIN: memeriksa akun sebelum membuka Dashboard.
         String identitas = txtUsername.getText().trim();
         String password = new String(txtPassword.getPassword());
 
@@ -224,12 +226,11 @@ public class LoginForm extends javax.swing.JFrame {
     }//GEN-LAST:event_btnLoginActionPerformed
 
     private void btnDaftarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDaftarActionPerformed
-        // Membuka form pendaftaran dan menutup login agar hanya satu jendela yang aktif.
+        // KODE TOMBOL DAFTAR: membuka form atau memproses pendaftaran akun sesuai halaman.
         new RegisterForm().setVisible(true);
         dispose();
     }//GEN-LAST:event_btnDaftarActionPerformed
 
-    // Menulis pesan pada label dan memindahkan kursor ke kolom yang perlu diperbaiki.
     private void tampilkanPesan(String pesan, javax.swing.JComponent fokus) {
         lblPesan.setText(pesan);
         if (fokus != null) {

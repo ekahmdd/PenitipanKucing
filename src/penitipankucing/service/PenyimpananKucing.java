@@ -10,9 +10,9 @@ import java.time.LocalDate;
 import penitipankucing.model.Kucing;
 import penitipankucing.model.Pemilik;
 import penitipankucing.model.Penitipan;
-import penitipankucing.strukturdata.LinkedListManual;
+import penitipankucing.strukturdata.KucingLinkedList;
 
-// Menghubungkan linked list di memori dengan tabel kucing dan penitipan.
+// Menghubungkan linked daftarKucing di memori dengan tabel kucing dan penitipan.
 public class PenyimpananKucing {
     private static final String SQL_KUCING =
             "SELECT id_kucing, nama, jenis_kelamin, ras, umur, warna, nama_pemilik, telepon_pemilik FROM kucing ORDER BY urutan";
@@ -23,36 +23,37 @@ public class PenyimpananKucing {
     private static final String SQL_TAMBAH_PENITIPAN =
             "INSERT INTO penitipan (id_penitipan, id_kucing, tanggal_masuk, tanggal_keluar, jenis_perawatan, catatan, status) VALUES (?, ?, ?, ?, ?, ?, ?)";
 
-    // Menghasilkan keterangan alamat database untuk pesan pemuatan atau penyimpanan yang gagal.
-    public String lokasi() { return KoneksiDatabase.lokasi(); }
+    public String lokasi() {
+        return KoneksiDatabase.lokasi();
+    }
 
     // Muat kucing terlebih dahulu, lalu hubungkan setiap penitipan ke kucingnya.
-    public LinkedListManual<Kucing> muat() throws IOException {
-        try (Connection c = KoneksiDatabase.buka()) {
-            LinkedListManual<Kucing> list = new LinkedListManual<>();
-            try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(SQL_KUCING)) {
-                while (rs.next()) {
-                    Kucing k = new Kucing(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4),
-                            rs.getInt(5), rs.getString(6), new Pemilik(rs.getString(7), rs.getString(8)));
-                    if (cariKucing(list, k.getIdKucing()) != null) {
+    public KucingLinkedList muat() throws IOException {
+        try (Connection koneksi = KoneksiDatabase.buka()) {
+            KucingLinkedList daftarKucing = new KucingLinkedList();
+            try (Statement perintah = koneksi.createStatement(); ResultSet hasilQuery = perintah.executeQuery(SQL_KUCING)) {
+                while (hasilQuery.next()) {
+                    Kucing k = new Kucing(hasilQuery.getString(1), hasilQuery.getString(2), hasilQuery.getString(3), hasilQuery.getString(4),
+                            hasilQuery.getInt(5), hasilQuery.getString(6), new Pemilik(hasilQuery.getString(7), hasilQuery.getString(8)));
+                    if (daftarKucing.cariById(k.getIdKucing()) != null) {
                         throw new IllegalArgumentException("ID kucing '" + k.getIdKucing() + "' kembar.");
                     }
-                    list.add(k);
+                    daftarKucing.tambah(k);
                 }
             }
-            try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery(SQL_PENITIPAN)) {
-                while (rs.next()) {
-                    String idKucing = rs.getString(2);
-                    Kucing pemilik = cariKucing(list, idKucing);
-                    if (pemilik == null) {
-                        throw new IllegalArgumentException("Penitipan '" + rs.getString(1) + "' menunjuk kucing '" + idKucing + "' yang tidak ada.");
+            try (Statement perintah = koneksi.createStatement(); ResultSet hasilQuery = perintah.executeQuery(SQL_PENITIPAN)) {
+                while (hasilQuery.next()) {
+                    String idKucing = hasilQuery.getString(2);
+                    Kucing kucingInduk = daftarKucing.cariById(idKucing);
+                    if (kucingInduk == null) {
+                        throw new IllegalArgumentException("Penitipan '" + hasilQuery.getString(1) + "' menunjuk kucing '" + idKucing + "' yang tidak ada.");
                     }
-                    Penitipan p = new Penitipan(rs.getString(1), idKucing, rs.getObject(3, LocalDate.class),
-                            rs.getObject(4, LocalDate.class), rs.getString(5), rs.getString(6), rs.getString(7));
-                    pemilik.tambahPenitipan(p);
+                    Penitipan p = new Penitipan(hasilQuery.getString(1), idKucing, hasilQuery.getObject(3, LocalDate.class),
+                            hasilQuery.getObject(4, LocalDate.class), hasilQuery.getString(5), hasilQuery.getString(6), hasilQuery.getString(7));
+                    kucingInduk.tambahPenitipan(p);
                 }
             }
-            return list;
+            return daftarKucing;
         } catch (SQLException e) {
             throw new IOException("Tidak dapat membaca data dari " + lokasi() + ": " + KoneksiDatabase.jelaskan(e), e);
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -60,21 +61,11 @@ public class PenyimpananKucing {
         }
     }
 
-    // Mencari induk kucing ketika riwayat penitipannya dibaca dari database.
-    private Kucing cariKucing(LinkedListManual<Kucing> daftar, String id) {
-        for (Kucing k : daftar) {
-            if (k.getIdKucing().equalsIgnoreCase(id)) return k;
-        }
-        return null;
-    }
-
-    // INSERT hanya menambahkan satu kucing baru.
     public void tambahKucing(Kucing k) throws IOException {
         jalankan(SQL_TAMBAH_KUCING, k.getIdKucing(), k.getNama(), k.getJenisKelamin(),
                 k.getRas(), k.getUmur(), k.getWarna(), k.getPemilik().getNama(), k.getPemilik().getNomorTelepon());
     }
 
-    // WHERE membatasi perubahan ke kucing yang dipilih; relasi ID mengikuti ON UPDATE CASCADE.
     public void ubahKucing(String idLama, Kucing k) throws IOException {
         jalankan("UPDATE kucing SET id_kucing=?, nama=?, jenis_kelamin=?, ras=?, umur=?, warna=?, nama_pemilik=?, telepon_pemilik=? WHERE id_kucing=?",
                 k.getIdKucing(), k.getNama(), k.getJenisKelamin(), k.getRas(), k.getUmur(), k.getWarna(),
@@ -93,7 +84,6 @@ public class PenyimpananKucing {
                 p.getTanggalKeluar(), p.getJenisPerawatan(), p.getCatatan(), p.getStatus());
     }
 
-    // Detail dan status disimpan sekaligus agar edit form tidak tersimpan setengah.
     public void ubahPenitipan(String idLama, Penitipan p) throws IOException {
         jalankan("UPDATE penitipan SET id_penitipan=?, tanggal_masuk=?, tanggal_keluar=?, jenis_perawatan=?, catatan=?, status=? WHERE id_penitipan=?",
                 p.getIdPenitipan(), p.getTanggalMasuk(), p.getTanggalKeluar(), p.getJenisPerawatan(),
@@ -109,18 +99,25 @@ public class PenyimpananKucing {
         jalankan("DELETE FROM penitipan WHERE id_penitipan=?", id);
     }
 
-    // Parameter dikirim terpisah dari SQL. Satu operasi harus mengenai tepat satu data.
+    // EKSEKUSI DATABASE: isi parameter, jalankan SQL, lalu commit atau rollback.
     private void jalankan(String sql, Object... nilai) throws IOException {
-        try (Connection c = KoneksiDatabase.buka()) {
-            c.setAutoCommit(false);
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
-                for (int i = 0; i < nilai.length; i++) ps.setObject(i + 1, nilai[i]);
-                if (ps.executeUpdate() != 1) {
+        try (Connection koneksi = KoneksiDatabase.buka()) {
+            koneksi.setAutoCommit(false);
+            try (PreparedStatement perintah = koneksi.prepareStatement(sql)) {
+                for (int i = 0; i < nilai.length; i++) {
+                    perintah.setObject(i + 1, nilai[i]);
+                }
+                int jumlahBaris = perintah.executeUpdate();
+                if (jumlahBaris != 1) {
                     throw new SQLException("Data tidak ditemukan atau sudah berubah. Buka ulang aplikasi untuk memuat data terbaru.");
                 }
-                c.commit();
+                koneksi.commit();
             } catch (SQLException e) {
-                try { c.rollback(); } catch (SQLException gagal) { e.addSuppressed(gagal); }
+                try {
+                    koneksi.rollback();
+                } catch (SQLException gagal) {
+                    e.addSuppressed(gagal);
+                }
                 throw e;
             }
         } catch (SQLException e) {

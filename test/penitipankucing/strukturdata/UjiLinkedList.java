@@ -1,58 +1,64 @@
 package penitipankucing.strukturdata;
 
+import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.Iterator;
-import java.util.NoSuchElementException;
+import penitipankucing.model.*;
 
-// Menguji perubahan rantai node, terutama head/tail setelah penghapusan.
 public class UjiLinkedList {
-    private static void cek(boolean kondisi) {
-        if (!kondisi) throw new AssertionError("Rantai linked list tidak sesuai");
+    private static void cek(boolean benar) {
+        if (!benar) throw new AssertionError("Rantai linked list tidak sesuai");
     }
 
-    private static void isi(LinkedListManual<String> daftar, String... harapan) {
-        cek(daftar.size() == harapan.length);
-        cek(Arrays.equals(daftar.toArray(String[]::new), harapan));
-        int i = 0;
-        for (String nilai : daftar) cek(java.util.Objects.equals(nilai, harapan[i++]));
-        cek(i == harapan.length);
+    private static Kucing kucing(String id) {
+        return new Kucing(id, "Milo", Kucing.JANTAN, "Persia", 2, "Putih", new Pemilik("Budi", "081234567890"));
+    }
+
+    private static Penitipan penitipan(String id) {
+        return new Penitipan(id, "K001", LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 7),
+                "Grooming", "", Penitipan.STATUS_SELESAI);
     }
 
     public static void main(String[] args) {
-        LinkedListManual<String> daftar = new LinkedListManual<>();
-        isi(daftar);
-        cek(!daftar.remove("hilang"));
-        daftar.add("A"); daftar.add("B"); daftar.add("C"); daftar.add("D");
-        isi(daftar, "A", "B", "C", "D");
-        cek(daftar.remove("B")); // Node tengah.
-        isi(daftar, "A", "C", "D");
-        cek(daftar.remove("A")); // Head.
-        isi(daftar, "C", "D");
-        cek(daftar.remove("D")); // Tail.
-        daftar.add("E");
-        isi(daftar, "C", "E");
-        cek(daftar.get(1).equals("E"));
-        cek(daftar.remove("C"));
-        cek(daftar.remove("E")); // Satu node terakhir: head dan tail harus kosong.
-        isi(daftar);
-        daftar.add("F");
-        isi(daftar, "F");
-        String[] array = daftar.toArray(String[]::new);
-        array[0] = "diubah";
-        isi(daftar, "F");
-        Iterator<String> iterator = daftar.iterator();
-        cek(iterator.next().equals("F") && !iterator.hasNext());
-        try { iterator.next(); throw new AssertionError("Iterator melewati akhir"); }
-        catch (NoSuchElementException expected) { }
-        try { iterator.remove(); throw new AssertionError("Iterator bisa mengubah list"); }
-        catch (UnsupportedOperationException expected) { }
-        for (int indeks : new int[]{-1, 1}) {
-            try { daftar.get(indeks); throw new AssertionError("Indeks tidak valid diterima"); }
-            catch (IndexOutOfBoundsException expected) { }
-        }
-        daftar.add(null);
-        cek(daftar.remove(null));
-        isi(daftar, "F");
-        System.out.println("LULUS: linked list kosong, tambah, hapus head/tengah/tail, isi ulang, array, indeks, dan iterator.");
+        ujiKucing();
+        ujiPenitipan();
+        System.out.println("LULUS: kedua linked list, cari ID, hapus awal/tengah/akhir, isi ulang, dan array salinan.");
+    }
+
+    private static void ujiKucing() {
+        KucingLinkedList daftar = new KucingLinkedList();
+        Kucing a = kucing("K001"), b = kucing("K002"), c = kucing("K003"), d = kucing("K004");
+        cek(daftar.getJumlah() == 0 && daftar.toArray().length == 0 && !daftar.hapus(a));
+        daftar.tambah(a); daftar.tambah(b); daftar.tambah(c); daftar.tambah(d);
+        cek(Arrays.equals(daftar.toArray(), new Kucing[]{a,b,c,d}));
+        cek(daftar.cariById(" k002 ") == b && daftar.cariById(null) == null && daftar.cariById("hilang") == null);
+        cek(daftar.hapus(b) && daftar.hapus(a) && daftar.hapus(d));
+        cek(daftar.getJumlah() == 1 && daftar.toArray()[0] == c);
+        daftar.tambah(a);
+        cek(Arrays.equals(daftar.toArray(), new Kucing[]{c,a}));
+        cek(daftar.hapus(c) && daftar.hapus(a) && daftar.getJumlah() == 0);
+        daftar.tambah(d);
+        Kucing[] salinan = daftar.toArray(); salinan[0] = a;
+        cek(daftar.toArray()[0] == d && daftar.getJumlah() == 1);
+        try { daftar.tambah(null); throw new AssertionError("Null diterima"); }
+        catch (IllegalArgumentException expected) { }
+    }
+
+    private static void ujiPenitipan() {
+        PenitipanLinkedList daftar = new PenitipanLinkedList();
+        Penitipan a = penitipan("P001"), b = penitipan("P002"), c = penitipan("P003"), d = penitipan("P004");
+        cek(daftar.getJumlah() == 0 && daftar.toArray().length == 0 && !daftar.hapus(a));
+        daftar.tambah(a); daftar.tambah(b); daftar.tambah(c); daftar.tambah(d);
+        cek(Arrays.equals(daftar.toArray(), new Penitipan[]{a,b,c,d}));
+        cek(daftar.cariById(" p002 ") == b && daftar.cariById(null) == null && daftar.cariById("hilang") == null);
+        cek(daftar.hapus(b) && daftar.hapus(a) && daftar.hapus(d));
+        cek(daftar.getJumlah() == 1 && daftar.toArray()[0] == c);
+        daftar.tambah(a);
+        cek(Arrays.equals(daftar.toArray(), new Penitipan[]{c,a}));
+        cek(daftar.hapus(c) && daftar.hapus(a) && daftar.getJumlah() == 0);
+        daftar.tambah(d);
+        Penitipan[] salinan = daftar.toArray(); salinan[0] = a;
+        cek(daftar.toArray()[0] == d && daftar.getJumlah() == 1);
+        try { daftar.tambah(null); throw new AssertionError("Null diterima"); }
+        catch (IllegalArgumentException expected) { }
     }
 }

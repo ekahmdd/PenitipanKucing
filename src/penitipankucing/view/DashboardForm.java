@@ -19,7 +19,6 @@ public class DashboardForm extends javax.swing.JFrame {
     private PenitipanPanel penitipan;
     private RiwayatPanel riwayat;
 
-    // Constructor membuat empat panel dan mendaftarkannya ke CardLayout sebelum menampilkan Beranda.
     public DashboardForm() {
         initComponents();
         setLocationRelativeTo(null);
@@ -208,27 +207,27 @@ public class DashboardForm extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnDashboardActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDashboardActionPerformed
-        // Menampilkan panel Beranda dan memperbarui angka ringkasannya.
+        // KODE TOMBOL BERANDA: menampilkan panel ringkasan.
         tampilkan(KARTU_BERANDA, beranda, btnDashboard);
     }//GEN-LAST:event_btnDashboardActionPerformed
 
     private void btnKucingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKucingActionPerformed
-        // Menampilkan panel pengelolaan kucing dan memperbarui isi tabelnya.
+        // KODE TOMBOL DATA KUCING: menampilkan panel pengelolaan kucing.
         tampilkan(KARTU_KUCING, kucing, btnKucing);
     }//GEN-LAST:event_btnKucingActionPerformed
 
     private void btnPenitipanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPenitipanActionPerformed
-        // Menampilkan panel penitipan dengan pilihan kucing dan data terbaru.
+        // KODE TOMBOL PENITIPAN: menampilkan panel pengelolaan penitipan.
         tampilkan(KARTU_PENITIPAN, penitipan, btnPenitipan);
     }//GEN-LAST:event_btnPenitipanActionPerformed
 
     private void btnRiwayatActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRiwayatActionPerformed
-        // Menampilkan panel riwayat yang menyaring penitipan berstatus Selesai.
+        // KODE TOMBOL RIWAYAT: menampilkan penitipan yang sudah selesai.
         tampilkan(KARTU_RIWAYAT, riwayat, btnRiwayat);
     }//GEN-LAST:event_btnRiwayatActionPerformed
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
-        // Meminta konfirmasi sebelum mengosongkan sesi akun dan kembali ke login.
+        // KODE TOMBOL LOGOUT: mengakhiri sesi admin dan kembali ke login.
         int pilihan = javax.swing.JOptionPane.showConfirmDialog(this, "Keluar dari akun?", "Konfirmasi",
                 javax.swing.JOptionPane.YES_NO_OPTION);
         if (pilihan == javax.swing.JOptionPane.YES_OPTION) {
@@ -238,7 +237,6 @@ public class DashboardForm extends javax.swing.JFrame {
         }
     }//GEN-LAST:event_btnLogoutActionPerformed
 
-    // Mengisi label sidebar dengan nama lengkap dan username admin yang sedang login.
     private void tampilkanAkun() {
         Akun akun = PengelolaAkun.getAkunAktif();
         if (akun == null) {
@@ -250,7 +248,6 @@ public class DashboardForm extends javax.swing.JFrame {
         }
     }
 
-    // Ganti panel, tandai menu, lalu segarkan data melalui kontrak Halaman.
     private void tampilkan(String kartu, Halaman halaman, javax.swing.JButton menu) {
         ((java.awt.CardLayout) pnlKonten.getLayout()).show(pnlKonten, kartu);
         tandaiMenu(menu);
@@ -258,7 +255,6 @@ public class DashboardForm extends javax.swing.JFrame {
         getRootPane().setDefaultButton(halaman.getTombolUtama());
     }
 
-    // Memberi warna pada tombol menu terpilih agar pengguna tahu halaman yang sedang dibuka.
     private void tandaiMenu(javax.swing.JButton aktif) {
         for (javax.swing.JButton menu : new javax.swing.JButton[]{btnDashboard, btnKucing, btnPenitipan, btnRiwayat}) {
             boolean dipilih = menu == aktif;

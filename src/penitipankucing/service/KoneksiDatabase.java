@@ -20,7 +20,6 @@ public final class KoneksiDatabase {
 
     private KoneksiDatabase() { }
 
-    // Menampung URL, username, dan password koneksi yang telah dibaca dari berkas.
     public static class Konfigurasi {
         private final String dbUrl;
         private final String dbUser;
@@ -32,20 +31,25 @@ public final class KoneksiDatabase {
             this.dbPassword = dbPassword;
         }
 
-        public String getDbUrl() { return dbUrl; }
-        public String getDbUser() { return dbUser; }
-        public String getDbPassword() { return dbPassword; }
+        public String getDbUrl() {
+            return dbUrl;
+        }
+        public String getDbUser() {
+            return dbUser;
+        }
+        public String getDbPassword() {
+            return dbPassword;
+        }
     }
 
-    // Mengganti lokasi berkas pengaturan, misalnya ketika melakukan pengujian.
     public static void setBerkasKonfigurasi(File berkas) {
         berkasKonfigurasi = berkas;
     }
 
-    // Mengembalikan berkas konfigurasi yang sedang digunakan.
-    public static File getBerkasKonfigurasi() { return berkasKonfigurasi; }
+    public static File getBerkasKonfigurasi() {
+        return berkasKonfigurasi;
+    }
 
-    // Cari konfigurasi.properties di folder kerja; gunakan bawaan jika tidak ada.
     public static Konfigurasi baca() throws IOException {
         Properties p = new Properties();
         if (berkasKonfigurasi.isFile()) {
@@ -61,7 +65,6 @@ public final class KoneksiDatabase {
         return dariProperties(p);
     }
 
-    // Mengambil pengaturan atau nilai bawaan, lalu memastikan URL dan username tidak kosong.
     static Konfigurasi dariProperties(Properties p) throws IOException {
         String url = p.getProperty("db.url", URL_BAWAAN).trim();
         String user = p.getProperty("db.user", USER_BAWAAN).trim();
@@ -76,15 +79,16 @@ public final class KoneksiDatabase {
         return new Konfigurasi(url, user, p.getProperty("db.password", "").trim());
     }
 
-    // Meminta JDBC membuka koneksi baru; pemanggil bertanggung jawab menutupnya setelah selesai.
     static Connection buka() throws SQLException, IOException {
         Konfigurasi konfigurasi = baca();
         return DriverManager.getConnection(konfigurasi.getDbUrl(), konfigurasi.getDbUser(), konfigurasi.getDbPassword());
     }
 
-    // Ubah kode kesalahan database menjadi pesan yang mudah dipahami.
     static String jelaskan(SQLException e) {
-        String detail = e.getMessage() == null ? "" : e.getMessage().trim();
+        String detail = "";
+        if (e.getMessage() != null) {
+            detail = e.getMessage().trim();
+        }
         String kode = e.getSQLState();
         String penjelasan;
         if (detail.contains("No suitable driver")) {
@@ -99,13 +103,18 @@ public final class KoneksiDatabase {
         } else if (kode != null && kode.startsWith("08")) {
             penjelasan = "Tidak dapat terhubung ke server PostgreSQL. Pastikan PostgreSQL menyala dan db.url benar.";
         } else {
-            return detail.isEmpty() ? "Kesalahan database tidak dikenal." : detail;
+            if (detail.isEmpty()) {
+                return "Kesalahan database tidak dikenal.";
+            }
+            return detail;
         }
-        return detail.isEmpty() ? penjelasan : penjelasan + " (" + detail + ")";
+        if (detail.isEmpty()) {
+            return penjelasan;
+        }
+        return penjelasan + " (" + detail + ")";
     }
 
 
-    // Memberikan alamat penyimpanan untuk pesan; kredensial tidak ditampilkan.
     public static String lokasi() {
         try {
             return "database PostgreSQL (" + baca().getDbUrl() + ")";

@@ -24,7 +24,7 @@ Semua file berikut berada di `src/penitipankucing`.
 | File | Tanggung jawab dan method penting |
 |---|---|
 | `Main.java` | `main()` memuat data melalui `inisialisasi()`, lalu membuka login pada thread Swing. |
-| `strukturdata/LinkedListManual.java` | Rantai Node generik: `add()`, `remove()`, `size()`, `get()`, `toArray()`, dan `iterator()`. |
+| `strukturdata/KucingLinkedList.java` dan `strukturdata/PenitipanLinkedList.java` | Rantai node khusus: `tambah()`, `hapus()`, `getJumlah()`, `cariById()`, dan `toArray()`. |
 | `model/Kucing.java` | Identitas kucing, objek Pemilik, dan linked list penitipan. `getPenitipanAktif()`, `tambahPenitipan()`, `perbarui()`. |
 | `model/Pemilik.java` | Nama dan nomor telepon pemilik; memeriksa dan merapikan nomor telepon. |
 | `model/Penitipan.java` | Satu kejadian penitipan: tanggal, layanan, catatan, status. `isAktif()`, `setTanggal()`, `selesaikan()`. |
@@ -81,7 +81,7 @@ sequenceDiagram
     Simpan->>DB: INSERT dengan parameter
     DB-->>Simpan: Berhasil dan commit
     Simpan-->>Pengelola: Selesai
-    Pengelola->>Pengelola: daftar.add(kucing)
+    Pengelola->>Pengelola: daftar.tambah(kucing)
     Pengelola-->>Panel: Selesai
     Panel->>Panel: resetForm(), muatTabel()
 ```
@@ -93,7 +93,7 @@ Jika SQL melempar kesalahan, baris yang menambahkan objek ke linked list belum d
 | Operasi | Urutan setelah input diterima |
 |---|---|
 | Ubah kucing | Cari objek lama → periksa ID baru → UPDATE → `perbarui()` objek lama → segarkan tabel. Riwayat objek lama tetap ada. |
-| Hapus kucing | Cari objek → tolak jika masih aktif → DELETE → `daftar.remove()` → segarkan tabel. Riwayat miliknya ikut terhapus. |
+| Hapus kucing | Cari objek → tolak jika masih aktif → DELETE → `daftar.hapus()` → segarkan tabel. Riwayat miliknya ikut terhapus. |
 | Tambah penitipan | Cari kucing → periksa ID dan batas satu aktif → INSERT → tambahkan objek penitipan ke kucing. |
 | Edit penitipan | Validasi calon data → UPDATE detail dan status sekaligus → ubah objek memori. Penitipan selesai tidak boleh diaktifkan kembali. |
 | Selesaikan | Periksa aktif → UPDATE status → `selesaikan()` objek → segarkan tabel. Tanggal keluar tidak otomatis berubah. |
@@ -105,9 +105,9 @@ Jika SQL melempar kesalahan, baris yang menambahkan objek ke linked list belum d
 
 ## Struktur data dan database
 
-`LinkedListManual<Kucing>` menyimpan seluruh kucing di memori. Setiap kucing memiliki `LinkedListManual<Penitipan>`. `add()` menyambungkan node baru ke tail, `remove()` menyambungkan ulang node sebelum target, dan `size()` membaca penghitung jumlah node. Semua operasi ini dibuat sendiri dalam `strukturdata/LinkedListManual.java`. `final` pada variabel daftar tidak melarang perubahan isinya.
+`KucingLinkedList` menyimpan seluruh kucing di memori. Setiap kucing memiliki `PenitipanLinkedList`. `tambah()` menyambungkan node baru ke tail, `hapus()` menyambungkan ulang node sebelum target, dan `getJumlah()` membaca penghitung jumlah node. Semua operasi ini dibuat sendiri dalam `strukturdata/KucingLinkedList.java` dan `strukturdata/PenitipanLinkedList.java`. `final` pada variabel daftar tidak melarang perubahan isinya.
 
-`toArray(Kucing[]::new)` menyediakan array untuk tampilan. Array hasil berisi referensi objek yang sama; bukan salinan mendalam. Pencarian ID menggunakan perulangan O(n). ID otomatis mengambil nomor terbesar dalam memori lalu menambah satu.
+`toArray()` menyediakan array untuk tampilan. Array hasil berisi referensi objek yang sama; bukan salinan mendalam. Pencarian ID menggunakan perulangan O(n). ID otomatis mengambil nomor terbesar dalam memori lalu menambah satu.
 
 | Tabel | Isi dan relasi |
 |---|---|
@@ -129,6 +129,8 @@ Data dari proses/aplikasi lain tidak otomatis tersinkron ke memori; buka ulang a
 
 ## Membaca linked list buatan sendiri
 
-`T` adalah parameter tipe: kelas yang sama menyimpan Kucing, Penitipan, atau data uji tanpa menyalin algoritma node. Node menjadi kelas kecil di dalam LinkedListManual agar struktur data berada dalam satu file. Iterator menelusuri next dan tidak mendukung remove.
+KucingLinkedList mempunyai NodeKucing, sedangkan PenitipanLinkedList mempunyai NodePenitipan. Kelas node diletakkan di dalam file list masing-masing. Tidak menggunakan generic T, Iterable, Iterator, atau pembuat array dengan method reference.
 
-`getDaftarPenitipan()` memberikan `Penitipan[]` berisi referensi objek. Mengganti elemen array tidak mengubah rantai node; mengubah objek Penitipan tetap mengubah objek yang sama. `Kucing[]::new` adalah pembuat array sepanjang jumlah node.
+`head` menunjuk node pertama, `tail` menunjuk node terakhir, dan `next` menghubungkan node. Pencarian dan penyalinan ke array menggunakan `while (bantu != null)`, lalu bergerak dengan `bantu = bantu.next`.
+
+`toArray()` membuat array dengan panjang `jumlah`, kemudian mengisinya dari rantai node. Pengelola menggunakan array tersebut untuk perulangan sederhana. Data utama tetap tersimpan dalam linked list. `getDaftarPenitipan()` memberikan array referensi objek; mengganti isi array tidak mengubah rantai node internal.

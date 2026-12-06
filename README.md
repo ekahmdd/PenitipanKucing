@@ -29,7 +29,7 @@ Langkah lengkap ada di `docs/PANDUAN_POSTGRESQL.md`. Ringkasnya:
 |---|---|
 | `src/penitipankucing/Main.java` | Titik masuk: memuat data dari database, lalu membuka `LoginForm`. |
 | `model/` | Data dan aturannya: `Kucing`, `Pemilik`, `Penitipan`, `Akun` (+ `Periksa`, pemeriksaan "wajib diisi"). |
-| `strukturdata/` | `LinkedListManual<T>` dengan Node, head, tail, dan iterator buatan sendiri. |
+| `strukturdata/` | `KucingLinkedList` dan `PenitipanLinkedList` dengan node khusus, head, tail, dan next. |
 | `service/` | Logika aplikasi: `PengelolaKucing`, `PengelolaAkun`, dan kelas penyimpanan ke PostgreSQL. |
 | `view/` | Tampilan Swing: `LoginForm`, `RegisterForm`, `DashboardForm` (satu jendela utama) dan panel `BerandaPanel`, `KucingPanel`, `PenitipanPanel`, `RiwayatPanel`. |
 | `database/skema.sql` | Perintah SQL pembuat tabel `akun`, `kucing`, `penitipan`. |
@@ -58,15 +58,15 @@ LoginForm / RegisterForm
 
 ## 4. linked list
 
-`PengelolaKucing` menyimpan `LinkedListManual<Kucing> daftar`. Setiap `Kucing` juga memiliki `LinkedListManual<Penitipan>` untuk daftar penitipannya.
+`PengelolaKucing` menyimpan `KucingLinkedList daftar`. Setiap `Kucing` juga memiliki `PenitipanLinkedList` untuk daftar penitipannya.
 
-- `add(kucing)` menambahkan data ke akhir daftar.
-- `remove(kucing)` menghapus objek yang dipilih.
-- `size()` menghitung jumlah data.
-- `for (Kucing k : daftar)` menelusuri data untuk pencarian dan perhitungan.
-- `toArray(Kucing[]::new)` menghasilkan array untuk kebutuhan tampilan yang sudah memakai `Kucing[]`. Penyimpanan utama di memori tetap linked list.
+- `tambah(kucing)` menambahkan data ke akhir daftar.
+- `hapus(kucing)` menghapus objek yang dipilih.
+- `getJumlah()` menghitung jumlah data.
+- `for (Kucing k : daftar.toArray())` menelusuri data untuk pencarian dan perhitungan.
+- `toArray()` menghasilkan array untuk kebutuhan tampilan yang sudah memakai `Kucing[]`. Penyimpanan utama di memori tetap linked list.
 
-Implementasi berada di `strukturdata/LinkedListManual.java`. Setiap `Node<T>` berisi data dan `next`. `head` menunjuk node pertama dan `tail` node terakhir. Tambah di akhir O(1); pencarian dan penghapusan berdasarkan data O(n). Array hanya digunakan sebagai keluaran untuk tampilan, bukan penyimpanan utama. Tidak menggunakan koleksi list bawaan Java.
+Implementasi berada di `strukturdata/KucingLinkedList.java` dan `strukturdata/PenitipanLinkedList.java`. Setiap node berisi data dan `next`. `head` menunjuk node pertama dan `tail` node terakhir. Tambah di akhir O(1); pencarian dan penghapusan berdasarkan data O(n). Array hanya digunakan sebagai keluaran untuk tampilan, bukan penyimpanan utama. Tidak menggunakan koleksi list bawaan Java.
 
 ## 5. Aturan penting aplikasi
 
@@ -101,7 +101,7 @@ Interface `Halaman` tetap digunakan untuk panel Dashboard.
 
 **Kenapa masih perlu database?** linked list hanya berada di memori dan hilang ketika aplikasi ditutup. PostgreSQL menyimpan data permanen untuk dimuat kembali saat aplikasi dibuka.
 
-**Apa alur menambah kucing?** Tombol Tambah membaca form, membuat objek Kucing (validasi model), lalu memanggil `PengelolaKucing.tambahKucing()`. Pengelola mengecek ID, memanggil `PenyimpananKucing.tambahKucing()` untuk INSERT, lalu `daftar.add(kucing)`. Panel kemudian menampilkan ulang tabel.
+**Apa alur menambah kucing?** Tombol Tambah membaca form, membuat objek Kucing (validasi model), lalu memanggil `PengelolaKucing.tambahKucing()`. Pengelola mengecek ID, memanggil `PenyimpananKucing.tambahKucing()` untuk INSERT, lalu `daftar.tambah(kucing)`. Panel kemudian menampilkan ulang tabel.
 
 **Apa alur mengubah dan menghapus?** Pengelola memeriksa aturan, penyimpanan menjalankan UPDATE/DELETE dengan WHERE ID, kemudian pengelola mengubah/menghapus objek di linked list. Data lain tidak ditulis ulang. Menghapus kucing juga menghapus riwayat miliknya melalui relasi ON DELETE CASCADE.
 

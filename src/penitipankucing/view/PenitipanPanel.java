@@ -26,13 +26,10 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     private static final String POLA_TANGGAL = "dd-MM-yyyy";
     private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern(POLA_TANGGAL);
 
-    // Menyimpan ID penitipan terpilih untuk Ubah, Hapus, atau Selesai; null berarti mode tambah.
     private String idTerpilih = null;
 
-    // Mencegah perubahan seleksi akibat pengisian tabel dianggap sebagai klik pengguna.
     private boolean sedangMengisiTabel = false;
 
-    // Constructor menyiapkan form, input tanggal, lebar tabel, pencarian, dan filter status.
     public PenitipanPanel() {
         initComponents();
         siapkanTanggal(spnMasuk);
@@ -49,6 +46,7 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
                 pilihBaris();
             }
         });
+        // KODE SEARCH: mengetik atau menghapus teks langsung memperbarui hasil pencarian.
         txtCari.getDocument().addDocumentListener(new DocumentListener() {
             @Override public void insertUpdate(DocumentEvent e) { muatTabel(); }
             @Override public void removeUpdate(DocumentEvent e) { muatTabel(); }
@@ -58,7 +56,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     }
 
     @Override
-    // Memperbarui pilihan kucing, tabel, dan ID dari service ketika halaman ditampilkan.
     public void muatUlang() {
         muatDaftarKucing();
         bersihkanPilihanBasi();
@@ -66,7 +63,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         tampilkanIdBerikutnya();
     }
 
-    // Mereset form bila penitipan yang sebelumnya dipilih sudah tidak ditemukan.
     private void bersihkanPilihanBasi() {
         if (idTerpilih == null) {
             return;
@@ -81,7 +77,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     }
 
     @Override
-    // Menetapkan Tambah sebagai tombol default untuk Enter pada halaman penitipan.
     public javax.swing.JButton getTombolUtama() {
         return btnTambah;
     }
@@ -351,7 +346,7 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnTambahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTambahActionPerformed
-        // Membaca form, meminta service menambah penitipan, lalu mereset isian dan memperbarui tabel.
+        // KODE TOMBOL TAMBAH: membaca form, memvalidasi, lalu menyimpan data baru.
         if (idTerpilih != null) {
             peringatan("Anda sedang memilih data penitipan " + idTerpilih
                     + ". Klik Reset terlebih dahulu untuk menambah data baru.", btnReset);
@@ -374,7 +369,7 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     }//GEN-LAST:event_btnTambahActionPerformed
 
     private void btnUbahActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUbahActionPerformed
-        // Memastikan ada penitipan terpilih sebelum menyimpan isian baru melalui service.
+        // KODE TOMBOL UBAH: menyimpan perubahan pada data yang dipilih.
         if (idTerpilih == null) {
             peringatan("Pilih data penitipan di tabel terlebih dahulu.", null);
             return;
@@ -410,7 +405,7 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     }//GEN-LAST:event_btnUbahActionPerformed
 
     private void btnHapusActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHapusActionPerformed
-        // Meminta konfirmasi sebelum menghapus penitipan terpilih melalui service.
+        // KODE TOMBOL HAPUS: meminta konfirmasi lalu menghapus data yang dipilih.
         if (idTerpilih == null) {
             peringatan("Pilih data penitipan di tabel terlebih dahulu.", null);
             return;
@@ -434,7 +429,7 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     }//GEN-LAST:event_btnHapusActionPerformed
 
     private void btnSelesaiActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSelesaiActionPerformed
-        // Meminta konfirmasi dan menyimpan status Selesai agar penitipan tampil dalam riwayat.
+        // KODE TOMBOL SELESAI: mengubah status penitipan aktif menjadi Selesai.
         if (idTerpilih == null) {
             peringatan("Pilih data penitipan di tabel terlebih dahulu.", null);
             return;
@@ -458,37 +453,32 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
     }//GEN-LAST:event_btnSelesaiActionPerformed
 
     private void btnResetActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetActionPerformed
-        // Mengosongkan form dan pencarian agar pengguna dapat mulai memasukkan data baru.
+        // KODE TOMBOL RESET: membersihkan isian dan pilihan; tidak menghapus database.
         resetForm();
         txtCari.setText("");
         cmbFilterStatus.setSelectedIndex(0);
         muatTabel();
     }//GEN-LAST:event_btnResetActionPerformed
 
-    // Mengubah spinner menjadi pemilih tanggal dengan format hari-bulan-tahun.
     private void siapkanTanggal(JSpinner spinner) {
         spinner.setModel(new SpinnerDateModel(new Date(), null, null, Calendar.DAY_OF_MONTH));
         JSpinner.DateEditor editor = new JSpinner.DateEditor(spinner, POLA_TANGGAL);
-        // Tolak tanggal seperti 31 Februari agar tidak bergeser otomatis.
         editor.getFormat().setLenient(false);
         spinner.setEditor(editor);
     }
 
-    // Mengisi tanggal masuk hari ini dan rencana tanggal keluar besok untuk penitipan baru.
     private void isiTanggalBawaan() {
         LocalDate hariIni = LocalDate.now();
         setTanggal(spnMasuk, hariIni);
         setTanggal(spnKeluar, hariIni.plusDays(1));
     }
 
-    // Mengubah LocalDate menjadi Date yang dipahami spinner dan memperbarui teks tampilannya.
     private static void setTanggal(JSpinner spinner, LocalDate tanggal) {
         spinner.setValue(Date.from(tanggal.atStartOfDay(ZoneId.systemDefault()).toInstant()));
 
         ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setValue(spinner.getValue());
     }
 
-    // Menerapkan teks tanggal yang diketik, lalu mengubah nilai spinner menjadi LocalDate.
     private LocalDate bacaTanggal(JSpinner spinner, String namaField) {
         try {
             spinner.commitEdit();
@@ -499,7 +489,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         return ((Date) spinner.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
     }
 
-    // Isi pilihan kucing dari data terbaru yang ada di memori.
     private void muatDaftarKucing() {
         try {
             Kucing dipilih = (Kucing) cmbKucing.getSelectedItem();
@@ -513,7 +502,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Mencocokkan ID penitipan dengan pilihan kucing agar ComboBox menunjuk objek yang benar.
     private void pilihKucing(String idKucing) {
         for (int i = 0; i < cmbKucing.getItemCount(); i++) {
             if (cmbKucing.getItemAt(i).getIdKucing().equalsIgnoreCase(idKucing)) {
@@ -523,7 +511,7 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Mengisi tabel dari hasil pencarian dan filter status, kemudian mempertahankan pilihan yang masih ada.
+    // MENAMPILKAN HASIL: ambil data dari pengelola, lalu isi baris tabel.
     private void muatTabel() {
         sedangMengisiTabel = true;
         try {
@@ -532,9 +520,15 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
             model.setRowCount(0);
             for (Penitipan p : service.cariPenitipan(txtCari.getText(), (String) cmbFilterStatus.getSelectedItem())) {
                 Kucing kucing = service.kucingDariPenitipan(p);
+                String namaKucing = p.getIdKucing();
+                String namaPemilik = "-";
+                if (kucing != null) {
+                    namaKucing = kucing.toString();
+                    namaPemilik = kucing.getPemilik().getNama();
+                }
                 model.addRow(new Object[]{p.getIdPenitipan(),
-                    kucing == null ? p.getIdKucing() : kucing.toString(),
-                    kucing == null ? "-" : kucing.getPemilik().getNama(),
+                    namaKucing,
+                    namaPemilik,
                     p.getTanggalMasuk().format(FORMAT_TANGGAL), p.getTanggalKeluar().format(FORMAT_TANGGAL),
                     p.getJenisPerawatan(), p.getStatus()});
             }
@@ -554,7 +548,7 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Memindahkan isi penitipan terpilih ke form dan mengunci pilihan kucing agar relasinya tidak berganti.
+    // KLIK BARIS TABEL: ambil data pilihan dan tampilkan pada form.
     private void pilihBaris() {
         int baris = tblPenitipan.getSelectedRow();
         if (baris < 0) {
@@ -575,7 +569,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         txtCatatan.setText(p.getCatatan());
     }
 
-    // Mengosongkan pilihan, mengembalikan tanggal bawaan, dan menyiapkan form untuk penitipan baru.
     private void resetForm() {
         idTerpilih = null;
         tampilkanIdBerikutnya();
@@ -588,7 +581,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         cmbKucing.requestFocus();
     }
 
-    // Menampilkan ID P berikutnya hanya ketika tidak sedang mengedit data terpilih.
     private void tampilkanIdBerikutnya() {
         if (idTerpilih != null) {
             return;
@@ -601,12 +593,16 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Periksa pilihan kucing dan tanggal sebelum membuat objek penitipan.
+    // MEMBACA INPUT: ubah isian form menjadi objek model yang valid.
     private Penitipan bacaForm() {
 
         String id;
         try {
-            id = idTerpilih != null ? idTerpilih : PengelolaKucing.getInstance().idPenitipanBerikutnya();
+            if (idTerpilih != null) {
+                id = idTerpilih;
+            } else {
+                id = PengelolaKucing.getInstance().idPenitipanBerikutnya();
+            }
         } catch (IllegalStateException e) {
             peringatan(e.getMessage(), null);
             return null;
@@ -633,7 +629,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Memilih input yang perlu diberi fokus berdasarkan jenis kesalahan dari service.
     private javax.swing.JComponent fokusDariPesan(String pesan) {
         if (pesan == null) {
             return null;
@@ -650,12 +645,10 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         return null;
     }
 
-    // Menampilkan dialog yang menjelaskan operasi telah berhasil.
     private void info(String pesan) {
         JOptionPane.showMessageDialog(this, pesan, "Informasi", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    // Menampilkan masalah input dan mengarahkan kursor ke komponen terkait.
     private void peringatan(String pesan, javax.swing.JComponent fokus) {
         JOptionPane.showMessageDialog(this, pesan, "Perhatian", JOptionPane.WARNING_MESSAGE);
         if (fokus != null) {
@@ -663,7 +656,6 @@ public class PenitipanPanel extends javax.swing.JPanel implements Halaman {
         }
     }
 
-    // Menampilkan kesalahan database dan memperbarui pilihan kucing serta tabel dari kondisi service.
     private void gagalSimpan(IOException e) {
         logger.log(java.util.logging.Level.WARNING, "Gagal menyimpan data", e);
         JOptionPane.showMessageDialog(this, "Gagal menyimpan data.\n" + e.getMessage(), "Kesalahan",
